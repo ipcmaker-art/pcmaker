@@ -1,0 +1,1022 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>작업사진 업무일지 — 피씨메이커 데모</title>
+<meta name="description" content="피씨메이커 작업사진·업무일지 체험판. 가상 데이터로 동작하는 영업용 데모입니다.">
+<meta name="theme-color" content="#081634">
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+<style>
+  :root{
+    --bg:#f2f4f7; --card:#fff; --line:#e4e7ec; --text:#101828; --muted:#667085;
+    --brand:#1d4ed8; --brand-2:#3b82f6; --brand-soft:#eef4ff;
+    --ok:#059669; --danger:#d92d20; --warn:#b45309;
+    --radius:16px; --shadow:0 1px 2px rgba(16,24,40,.06), 0 8px 24px rgba(16,24,40,.05);
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  [hidden]{display:none!important}
+  html,body{margin:0; padding:0}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","맑은 고딕","Noto Sans KR",system-ui,sans-serif;
+    background:var(--bg); color:var(--text); font-size:15px; line-height:1.5; -webkit-font-smoothing:antialiased;
+    word-break:keep-all;
+  }
+  button,input,textarea,select{font:inherit; color:inherit}
+  button{cursor:pointer; border:0; background:none}
+  h1,h2,h3,h4,p{margin:0}
+
+  /* ---------- 데모 바 ---------- */
+  .demo-bar{
+    background:#081634; color:#cfdcf2; font-size:12.5px; padding:9px 14px;
+    display:flex; align-items:center; gap:10px; flex-wrap:wrap; justify-content:space-between;
+    border-bottom:1px solid rgba(255,255,255,.1);
+  }
+  .db-left{display:flex; align-items:center; gap:10px; min-width:0}
+  .db-brand{font-weight:800; color:#fff; letter-spacing:.04em; font-size:12px}
+  .db-sep{width:1px; height:12px; background:rgba(255,255,255,.25)}
+  .db-label{color:#93b4e6; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .db-tag{background:rgba(59,130,246,.22); border:1px solid rgba(96,165,250,.4); color:#bfdbfe; font-size:11px; font-weight:700; padding:2px 8px; border-radius:999px}
+  .db-right{display:flex; gap:8px}
+  .db-btn{
+    display:inline-flex; align-items:center; gap:6px; color:#dbe6f8; font-size:12.5px; font-weight:600;
+    padding:6px 11px; border-radius:8px; border:1px solid rgba(255,255,255,.2); background:rgba(255,255,255,.04);
+    white-space:nowrap;
+  }
+  .db-btn:hover{background:rgba(255,255,255,.12); color:#fff}
+  .db-btn.primary{border-color:transparent; background:linear-gradient(135deg,#3b82f6,#1d4ed8); color:#fff}
+
+  /* ---------- 앱 ---------- */
+  .app{max-width:880px; margin:0 auto; padding-bottom:56px}
+  .app-header{
+    background:#fff; padding:15px 16px 13px; border-radius:0 0 16px 16px;
+    box-shadow:0 1px 3px rgba(16,24,40,.06); border-bottom:1px solid #eef2f7;
+  }
+  .app-header .ttl{font-size:17px; font-weight:800; letter-spacing:-.6px; text-align:center}
+  .app-header .sub{margin-top:3px; font-size:11.5px; color:var(--muted); text-align:center}
+  .tabs{
+    display:grid; grid-template-columns:repeat(3,1fr); gap:5px; padding:5px; margin:10px 12px 0;
+    background:#fff; border-radius:12px; box-shadow:var(--shadow); position:sticky; top:0; z-index:20;
+  }
+  .tab{padding:10px 6px; border-radius:9px; font-size:13.5px; font-weight:700; color:#667085; text-align:center; transition:.15s}
+  .tab.on{background:var(--brand); color:#fff; box-shadow:0 4px 12px rgba(29,78,216,.28)}
+  .view{padding:12px 12px 0}
+
+  /* ---------- 달력 ---------- */
+  .panel{background:#fff; border-radius:var(--radius); box-shadow:var(--shadow); overflow:hidden}
+  .cal-top{display:flex; align-items:center; gap:8px; padding:12px 14px 8px}
+  .cal-title{font-size:16px; font-weight:800; letter-spacing:-.3px}
+  .cal-title small{font-size:12px; color:var(--muted); font-weight:600; margin-left:6px}
+  .cal-nav{margin-left:auto; display:flex; gap:4px; align-items:center}
+  .icon-btn{width:32px; height:32px; border-radius:9px; display:grid; place-items:center; color:#475467; background:#f2f4f7}
+  .icon-btn:hover{background:#e8edf6; color:var(--brand)}
+  .icon-btn svg{width:17px; height:17px}
+  .today-btn{height:32px; padding:0 11px; border-radius:9px; font-size:12.5px; font-weight:700; color:var(--brand); background:var(--brand-soft)}
+  .cal-filter{display:flex; align-items:center; gap:8px; padding:0 14px 10px; flex-wrap:wrap}
+  .cal-filter select{
+    height:32px; padding:0 8px; border:1px solid var(--line); border-radius:8px; background:#fff; font-size:12.5px; color:#344054;
+  }
+  .legend{display:flex; gap:10px; margin-left:auto; flex-wrap:wrap; font-size:11px; color:#667085}
+  .legend i{display:inline-block; width:7px; height:7px; border-radius:50%; margin-right:4px; vertical-align:1px}
+  .cal-head, .cal-grid{display:grid; grid-template-columns:repeat(7,1fr)}
+  .cal-head{padding:0 10px; border-bottom:1px solid #eef2f7}
+  .cal-head div{text-align:center; font-size:11.5px; font-weight:700; color:#667085; padding:6px 0}
+  .cal-head div:nth-child(1){color:#d92d20}
+  .cal-head div:nth-child(7){color:#1d4ed8}
+  .cal-grid{padding:6px 8px 10px; gap:3px}
+  .cal-cell{
+    position:relative; min-height:58px; border-radius:9px; padding:5px 5px 4px; background:#fff;
+    text-align:left; transition:background .12s; display:flex; flex-direction:column; gap:3px;
+  }
+  .cal-cell:hover{background:#f5f8ff}
+  .cal-cell.out{color:#c3c9d4}
+  .cal-cell.sel{background:#eaf1ff; box-shadow:inset 0 0 0 2px #3b82f6}
+  .cal-num{font-size:12.5px; font-weight:700; line-height:1.2; color:#344054}
+  .cal-cell.sun .cal-num{color:#d92d20}
+  .cal-cell.sat .cal-num{color:#1d4ed8}
+  .cal-cell.holiday .cal-num{color:#d92d20}
+  .cal-cell.today{background:#0b1c40}
+  .cal-cell.today .cal-num{color:#fff}
+  .cal-cell.today::after{content:"오늘"; position:absolute; right:4px; top:5px; font-size:8.5px; color:#93c5fd; font-weight:700}
+  .cal-cell.today.sel{background:#0b1c40; box-shadow:inset 0 0 0 2px #60a5fa}
+  .dots{display:flex; gap:3px; flex-wrap:wrap; margin-top:auto}
+  .dot{width:6px; height:6px; border-radius:50%}
+  .cal-more{font-size:9.5px; color:#667085; font-weight:700}
+  .cal-cell.today .cal-more{color:#bfdbfe}
+  .cal-cell .hol-name{font-size:8.5px; color:#d92d20; font-weight:700; line-height:1.1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  .cal-cell.today .hol-name{color:#fca5a5}
+
+  /* ---------- 날짜 상세 ---------- */
+  .day-head{display:flex; align-items:center; gap:10px; padding:14px 14px 8px}
+  .day-head h3{font-size:15px; font-weight:800}
+  .day-head .cnt{font-size:12px; color:var(--muted); font-weight:600}
+  .day-head .add{margin-left:auto; height:34px; padding:0 13px; border-radius:9px; background:var(--brand); color:#fff; font-size:12.5px; font-weight:700; display:inline-flex; align-items:center; gap:5px; box-shadow:0 4px 12px rgba(29,78,216,.25)}
+  .day-head .add svg{width:14px; height:14px}
+  .entry{border-top:1px solid #eef2f7; padding:13px 14px}
+  .entry:first-of-type{border-top:0}
+  .entry-top{display:flex; align-items:center; gap:7px; flex-wrap:wrap}
+  .chip{font-size:11px; font-weight:700; padding:2.5px 8px; border-radius:999px; background:#eef4ff; color:#1d4ed8}
+  .entry-top h4{font-size:14.5px; font-weight:800; letter-spacing:-.2px}
+  .who{margin-left:auto; font-size:11.5px; color:#667085}
+  .thumbs{display:flex; gap:6px; margin-top:9px; flex-wrap:wrap}
+  .thumb{width:64px; height:48px; border-radius:7px; object-fit:cover; background:#eef2f7; border:1px solid #e4e7ec}
+  .thumb.more{display:grid; place-items:center; font-size:11px; font-weight:700; color:#475467; background:#f2f4f7}
+  .meta{display:flex; gap:12px; flex-wrap:wrap; margin-top:8px; font-size:11.5px; color:#667085}
+  .meta b{color:#344054; font-weight:700}
+  .entry-actions{display:flex; gap:6px; margin-top:10px}
+  .mini{height:30px; padding:0 11px; border-radius:8px; font-size:12px; font-weight:700; background:#f2f4f7; color:#344054}
+  .mini:hover{background:#e8edf6}
+  .mini.blue{background:var(--brand-soft); color:var(--brand)}
+  .mini.red{color:#b42318}
+  .empty{padding:26px 16px; text-align:center; color:#98a2b3; font-size:13px; line-height:1.7}
+  .empty b{display:block; color:#475467; font-size:14px; margin-bottom:4px}
+
+  /* ---------- 전체 내역 / 요청 ---------- */
+  .toolbar{display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px}
+  .toolbar select, .toolbar input{
+    height:38px; padding:0 11px; border:1px solid var(--line); border-radius:9px; background:#fff; font-size:13px; min-width:0;
+  }
+  .toolbar input{flex:1; min-width:140px}
+  .toolbar .btn-sm{height:38px; padding:0 14px; border-radius:9px; background:var(--brand); color:#fff; font-size:13px; font-weight:700}
+  .list-item{display:flex; gap:12px; padding:13px 14px; border-top:1px solid #eef2f7; align-items:flex-start; width:100%; text-align:left}
+  .list-item:hover{background:#f8faff}
+  .list-item:first-child{border-top:0}
+  .li-date{flex-shrink:0; width:46px; text-align:center; background:#f2f4f7; border-radius:9px; padding:5px 0}
+  .li-date b{display:block; font-size:15px; font-weight:800; line-height:1.15}
+  .li-date span{font-size:9.5px; color:#667085}
+  .li-main{min-width:0; flex:1}
+  .li-main h4{font-size:14px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .li-sub{font-size:11.5px; color:#667085; margin-top:3px; display:flex; gap:8px; flex-wrap:wrap}
+  .li-amt{font-size:12px; font-weight:700; color:#344054; white-space:nowrap}
+  .req{border-top:1px solid #eef2f7; padding:13px 14px}
+  .req:first-child{border-top:0}
+  .req-top{display:flex; gap:7px; align-items:center; flex-wrap:wrap}
+  .badge{font-size:10.5px; font-weight:800; padding:2.5px 8px; border-radius:999px}
+  .badge.wait{background:#fff7e6; color:#b45309}
+  .badge.ing{background:#eef4ff; color:#1d4ed8}
+  .badge.done{background:#e8f7f1; color:#059669}
+  .req p{margin-top:6px; font-size:13.5px; color:#344054}
+  .req-meta{margin-top:6px; font-size:11.5px; color:#667085; display:flex; gap:10px; flex-wrap:wrap}
+  .req-actions{margin-top:8px; display:flex; gap:6px}
+
+  /* ---------- 모달 ---------- */
+  .modal{position:fixed; inset:0; z-index:80; display:none; align-items:flex-end; justify-content:center; padding:0}
+  .modal.open{display:flex}
+  .modal-bg{position:absolute; inset:0; background:rgba(16,24,40,.55); backdrop-filter:blur(2px)}
+  .sheet-panel{
+    position:relative; background:#fff; width:min(720px,100%); max-height:92vh; overflow:auto;
+    border-radius:18px 18px 0 0; box-shadow:0 -10px 40px rgba(0,0,0,.3); animation:up .2s ease;
+  }
+  @keyframes up{from{transform:translateY(24px); opacity:.4}to{transform:none; opacity:1}}
+  .modal-bar{position:sticky; top:0; z-index:2; display:flex; align-items:center; gap:8px; padding:13px 16px; background:#fff; border-bottom:1px solid #eef2f7}
+  .modal-bar h3{font-size:15.5px; font-weight:800}
+  .modal-bar .x{margin-left:auto; width:34px; height:34px; border-radius:9px; display:grid; place-items:center; color:#475467; background:#f2f4f7}
+  .modal-body{padding:15px 16px 22px}
+  .form-grid{display:grid; gap:11px}
+  .fg2{display:grid; grid-template-columns:1fr 1fr; gap:11px}
+  .fg3{display:grid; grid-template-columns:1fr 1fr 1fr; gap:11px}
+  .field label{display:block; font-size:11.5px; font-weight:700; color:#475467; margin-bottom:5px}
+  .field input, .field select, .field textarea{
+    width:100%; padding:10px 11px; border:1px solid #d5dbe6; border-radius:9px; background:#fff; font-size:13.5px; color:#101828;
+  }
+  .field textarea{resize:vertical; min-height:66px; line-height:1.55}
+  .field input:focus, .field select:focus, .field textarea:focus{outline:none; border-color:#3b82f6; box-shadow:0 0 0 3px rgba(59,130,246,.14)}
+  .photo-drop{
+    border:1.5px dashed #c7d2e4; border-radius:11px; background:#f8faff; padding:15px; text-align:center; color:#667085; font-size:12.5px;
+  }
+  .photo-drop strong{display:block; color:#1d4ed8; font-size:13px; margin-bottom:3px}
+  .photo-preview{display:flex; gap:7px; flex-wrap:wrap; margin-top:9px}
+  .pv{position:relative; width:70px; height:54px; border-radius:8px; overflow:hidden; border:1px solid #e4e7ec}
+  .pv img{width:100%; height:100%; object-fit:cover}
+  .pv button{position:absolute; top:2px; right:2px; width:17px; height:17px; border-radius:50%; background:rgba(16,24,40,.75); color:#fff; font-size:11px; line-height:1; display:grid; place-items:center}
+  .modal-actions{display:flex; gap:8px; margin-top:16px}
+  .modal-actions .btn{flex:1; height:44px; border-radius:10px; font-size:14px; font-weight:700; display:flex; align-items:center; justify-content:center; gap:6px}
+  .btn-line{border:1px solid #d5dbe6; background:#fff; color:#344054}
+  .btn-fill{background:var(--brand); color:#fff; box-shadow:0 6px 16px rgba(29,78,216,.25)}
+  .btn-fill:hover{background:#1a45c4}
+
+  /* 일지 문서 */
+  .sheet-doc{background:#fff; color:#111; font-size:12.5px; line-height:1.55}
+  .sheet-doc .doc-head{text-align:center; margin-bottom:14px}
+  .sheet-doc .doc-head h2{font-size:20px; letter-spacing:8px; font-weight:800; border-bottom:2px solid #111; display:inline-block; padding-bottom:4px}
+  .sheet-doc .doc-meta{display:flex; justify-content:space-between; font-size:11px; color:#444; margin-top:8px}
+  .sheet-table{width:100%; border-collapse:collapse; table-layout:fixed}
+  .sheet-table th, .sheet-table td{border:1px solid #999; padding:6px 7px; vertical-align:top; font-size:11.5px; word-break:break-all}
+  .sheet-table th{background:#f1f3f6; font-weight:700; text-align:center; width:88px; color:#222}
+  .sheet-photos{display:grid; grid-template-columns:repeat(3,1fr); gap:5px}
+  .sheet-photos figure{margin:0}
+  .sheet-photos img{width:100%; height:86px; object-fit:cover; border:1px solid #bbb}
+  .sheet-photos figcaption{font-size:9.5px; color:#555; text-align:center; margin-top:2px}
+  .sign-row{display:grid; grid-template-columns:repeat(3,1fr); gap:0; margin-top:16px; border:1px solid #999; text-align:center; font-size:11px}
+  .sign-row div{padding:9px 4px; border-right:1px solid #999}
+  .sign-row div:last-child{border-right:0}
+  .sign-row span{display:block; color:#666; font-size:10px; margin-bottom:14px}
+  .doc-foot{margin-top:10px; text-align:center; font-size:9.5px; color:#777}
+
+  /* 토스트 */
+  .toast{
+    position:fixed; left:50%; bottom:22px; transform:translate(-50%,20px); background:#101828; color:#fff;
+    font-size:13px; padding:11px 16px; border-radius:10px; box-shadow:0 10px 30px rgba(0,0,0,.3); z-index:120;
+    opacity:0; pointer-events:none; transition:.25s; max-width:calc(100% - 32px); text-align:center;
+  }
+  .toast.show{opacity:1; transform:translate(-50%,0)}
+
+  @media (min-width:700px){
+    .modal{align-items:center; padding:24px}
+    .sheet-panel{border-radius:18px}
+  }
+  @media (max-width:560px){
+    .demo-bar{font-size:12px; padding:8px 10px}
+    .db-label{display:none}
+    .app-header .ttl{font-size:16px}
+    .cal-cell{min-height:52px; padding:4px}
+    .cal-num{font-size:11.5px}
+    .cal-head div{font-size:10.5px}
+    .dots{gap:2px}
+    .dot{width:5px; height:5px}
+    .fg3{grid-template-columns:1fr 1fr}
+    .legend{display:none}
+  }
+
+  /* ---------- 인쇄 ---------- */
+  @media print{
+    body{background:#fff}
+    body.printing > *{display:none!important}
+    body.printing > #printModal{display:block!important}
+    #printModal{position:static; padding:0; background:#fff}
+    #printModal .modal-bg, #printModal .modal-bar, #printModal .modal-actions, #printModal .no-print{display:none!important}
+    #printModal .sheet-panel{box-shadow:none; border-radius:0; max-height:none; width:100%; overflow:visible; animation:none}
+    #printModal .modal-body{padding:0}
+    .sheet-doc{font-size:10.5pt}
+    .sheet-table th, .sheet-table td{font-size:9.5pt; padding:4px 5px}
+    .sheet-photos img{height:4cm; object-fit:cover}
+    .sheet-doc .doc-head h2{font-size:16pt}
+    @page{size:A4; margin:12mm}
+  }
+</style>
+</head>
+<body>
+
+<div class="demo-bar">
+  <div class="db-left">
+    <span class="db-brand">PCMAKER</span>
+    <span class="db-sep"></span>
+    <span class="db-label">작업사진·업무일지 체험판</span>
+    <span class="db-tag">가상 데이터</span>
+  </div>
+  <div class="db-right">
+    <a class="db-btn" href="index.html">← 피씨메이커 소개로</a>
+    <button class="db-btn primary" id="resetBtn" type="button">데모 데이터 초기화</button>
+  </div>
+</div>
+
+<div class="app">
+  <header class="app-header">
+    <div class="ttl">작업사진 등록 · 업무일지</div>
+    <div class="sub">한국설비유지보수(주) · 김도현 관리자</div>
+  </header>
+
+  <nav class="tabs" aria-label="화면 전환">
+    <button class="tab on" data-tab="cal" type="button">📅 달력</button>
+    <button class="tab" data-tab="list" type="button">📋 전체 내역</button>
+    <button class="tab" data-tab="req" type="button">🛠 매장 요청</button>
+  </nav>
+
+  <!-- 달력 -->
+  <section class="view" id="viewCal">
+    <div class="panel">
+      <div class="cal-top">
+        <div class="cal-title" id="calTitle">2026년 12월 <small>작업 7건</small></div>
+        <div class="cal-nav">
+          <button class="icon-btn" id="prevM" aria-label="이전 달" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button>
+          <button class="today-btn" id="todayBtn" type="button">오늘</button>
+          <button class="icon-btn" id="nextM" aria-label="다음 달" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>
+        </div>
+      </div>
+      <div class="cal-filter">
+        <select id="branchFilter" aria-label="지점 필터">
+          <option value="">전체 지점</option>
+        </select>
+        <div class="legend" id="legend"></div>
+      </div>
+      <div class="cal-head" aria-hidden="true">
+        <div>일</div><div>월</div><div>화</div><div>수</div><div>목</div><div>금</div><div>토</div>
+      </div>
+      <div class="cal-grid" id="calGrid"></div>
+    </div>
+
+    <div class="panel" style="margin-top:12px">
+      <div class="day-head">
+        <h3 id="dayTitle">12월 5일 (토)</h3>
+        <span class="cnt" id="dayCount">작업 2건</span>
+        <button class="add" id="addEntryBtn" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+          작업 등록
+        </button>
+      </div>
+      <div id="dayList"></div>
+    </div>
+  </section>
+
+  <!-- 전체 내역 -->
+  <section class="view" id="viewList" hidden>
+    <div class="toolbar">
+      <select id="listBranch" aria-label="지점">
+        <option value="">전체 지점</option>
+      </select>
+      <input id="listSearch" type="search" placeholder="작업명·작성자·내용 검색" aria-label="검색">
+      <button class="btn-sm" id="listAddBtn" type="button">＋ 등록</button>
+    </div>
+    <div class="panel" id="allList"></div>
+  </section>
+
+  <!-- 매장 요청 -->
+  <section class="view" id="viewReq" hidden>
+    <div class="toolbar">
+      <select id="reqStatus" aria-label="상태">
+        <option value="">전체 상태</option>
+        <option value="접수">접수</option>
+        <option value="진행중">진행중</option>
+        <option value="완료">완료</option>
+      </select>
+      <button class="btn-sm" id="openReqBtn" type="button" style="margin-left:auto">＋ 요청 등록</button>
+    </div>
+    <div class="panel" id="reqList"></div>
+  </section>
+</div>
+
+<!-- 작업 등록 모달 -->
+<div class="modal" id="entryModal" role="dialog" aria-modal="true" aria-labelledby="entryModalTitle">
+  <div class="modal-bg" data-close="entry"></div>
+  <div class="sheet-panel">
+    <div class="modal-bar">
+      <h3 id="entryModalTitle">작업 등록</h3>
+      <button class="x" data-close="entry" type="button" aria-label="닫기">✕</button>
+    </div>
+    <div class="modal-body">
+      <form id="entryForm" class="form-grid">
+        <div class="fg3">
+          <div class="field"><label for="eDate">작업일 *</label><input id="eDate" type="date" required></div>
+          <div class="field"><label for="eBranch">지점 *</label><select id="eBranch"></select></div>
+          <div class="field"><label for="eWorker">작성자</label><select id="eWorker"></select></div>
+        </div>
+        <div class="field"><label for="eTitle">작업명 *</label><input id="eTitle" type="text" placeholder="예) 냉온수기 필터 교체" maxlength="60" required></div>
+        <div class="field"><label for="eMemo">작업 내용</label><textarea id="eMemo" placeholder="작업 내용과 특이사항을 적어 주세요." maxlength="400"></textarea></div>
+        <div class="fg3">
+          <div class="field"><label for="eMaterial">소요 자재</label><input id="eMaterial" type="text" placeholder="예) 필터 2EA" maxlength="60"></div>
+          <div class="field"><label for="ePeople">작업 인원</label><input id="ePeople" type="number" min="1" max="20" value="2"></div>
+          <div class="field"><label for="eHours">작업 시간</label><input id="eHours" type="number" min="0.5" max="24" step="0.5" value="3"></div>
+        </div>
+        <div class="fg2">
+          <div class="field"><label for="eLabor">노무비 (원)</label><input id="eLabor" type="number" min="0" step="1000" value="120000"></div>
+          <div class="field"><label for="eExpense">지출 금액 (원)</label><input id="eExpense" type="number" min="0" step="1000" value="0"></div>
+        </div>
+        <div class="field">
+          <label>작업 사진</label>
+          <div class="photo-drop" id="photoDrop">
+            <strong>사진을 끌어다 놓거나 눌러서 선택</strong>
+            선택한 사진은 이 브라우저 안에서만 축소되어 표시됩니다. (실제 서버로 전송되지 않습니다)
+            <input id="ePhoto" type="file" accept="image/*" multiple hidden>
+          </div>
+          <div class="photo-preview" id="photoPreview"></div>
+        </div>
+        <div class="modal-actions">
+          <button class="btn btn-line" type="button" data-close="entry">취소</button>
+          <button class="btn btn-fill" type="submit">저장</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- 매장 요청 등록 모달 -->
+<div class="modal" id="reqModal" role="dialog" aria-modal="true" aria-labelledby="reqModalTitle">
+  <div class="modal-bg" data-close="req"></div>
+  <div class="sheet-panel">
+    <div class="modal-bar">
+      <h3 id="reqModalTitle">매장 요청 등록</h3>
+      <button class="x" data-close="req" type="button" aria-label="닫기">✕</button>
+    </div>
+    <div class="modal-body">
+      <form id="reqForm" class="form-grid">
+        <div class="fg3">
+          <div class="field"><label for="rBranch">지점 *</label><select id="rBranch"></select></div>
+          <div class="field"><label for="rRequester">요청자 *</label><input id="rRequester" type="text" placeholder="예) 이수민" maxlength="20" required></div>
+          <div class="field"><label for="rDue">희망일</label><input id="rDue" type="date"></div>
+        </div>
+        <div class="field"><label for="rContent">요청 내용 *</label><textarea id="rContent" placeholder="예) 냉장 쇼케이스 하부에 물이 고입니다. 배수 확인 부탁드립니다." maxlength="300" required></textarea></div>
+        <div class="modal-actions">
+          <button class="btn btn-line" type="button" data-close="req">취소</button>
+          <button class="btn btn-fill" type="submit">등록</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- 상세 / 인쇄 -->
+<div class="modal" id="printModal" role="dialog" aria-modal="true" aria-labelledby="printTitle">
+  <div class="modal-bg" data-close="print"></div>
+  <div class="sheet-panel">
+    <div class="modal-bar">
+      <h3 id="printTitle">공사완료 업무일지</h3>
+      <button class="x" data-close="print" type="button" aria-label="닫기">✕</button>
+    </div>
+    <div class="modal-body" id="printBody"></div>
+    <div class="modal-actions" style="padding:0 16px 20px">
+      <button class="btn btn-line" type="button" data-close="print">닫기</button>
+      <button class="btn btn-fill" id="doPrint" type="button">🖨 인쇄 미리보기</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  "use strict";
+
+  var KEY = 'pcmaker_demo_workphoto_v1';
+  var BRANCHES = ['수성점','달서점','북구점','동구점'];
+  var BRANCH_COLOR = {'수성점':'#2563eb','달서점':'#0f9d76','북구점':'#b45309','동구점':'#7c3aed'};
+  var WORKERS = ['김도현','박서윤','이재훈','최민아','정하늘'];
+  var HOLIDAYS = {
+    '2026': {'01-01':'신정','02-16':'설 연휴','02-17':'설날','02-18':'설 연휴','03-01':'삼일절','03-02':'대체공휴일',
+      '05-01':'노동절','05-05':'어린이날','05-24':'부처님오신날','05-25':'대체공휴일','06-03':'지방선거','06-06':'현충일',
+      '07-17':'제헌절','08-15':'광복절','08-17':'대체공휴일','09-24':'추석 연휴','09-25':'추석','09-26':'추석 연휴',
+      '10-03':'개천절','10-05':'대체공휴일','10-09':'한글날','12-25':'성탄절'}
+  };
+
+  function pad(n){ return (n < 10 ? '0' : '') + n; }
+  function ymd(d){ return d.getFullYear() + '-' + pad(d.getMonth()+1) + '-' + pad(d.getDate()); }
+  function won(n){ return Number(n || 0).toLocaleString('ko-KR'); }
+  function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+  function uid(){ return 'e' + Date.now().toString(36) + Math.random().toString(36).slice(2,6); }
+
+  var TODAY = new Date();
+  var todayStr = ymd(TODAY);
+  var view = { y: TODAY.getFullYear(), m: TODAY.getMonth(), sel: todayStr };
+
+  /* ---------- 샘플 사진 (가상) ---------- */
+  function samplePhoto(tone, label){
+    var c = tone || '#5b718f';
+    var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="480" height="360">' +
+      '<defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e7edf6"/><stop offset="1" stop-color="#b9c6d8"/></linearGradient></defs>' +
+      '<rect width="480" height="360" fill="url(#s)"/>' +
+      '<rect y="250" width="480" height="110" fill="#9aa9bd"/>' +
+      '<g stroke="' + c + '" stroke-width="9" fill="none" opacity=".75">' +
+      '<path d="M60 60h150v80H60z"/><path d="M250 50h160v110H250z"/><path d="M90 240h120"/>' +
+      '<circle cx="330" cy="220" r="34"/><path d="M300 220h60M330 190v60"/></g>' +
+      '<g fill="#f8fbff" opacity=".95"><rect x="72" y="72" width="126" height="10" rx="5"/><rect x="72" y="92" width="88" height="8" rx="4"/><rect x="262" y="64" width="136" height="12" rx="6"/><rect x="262" y="88" width="100" height="8" rx="4"/><rect x="262" y="104" width="118" height="8" rx="4"/></g>' +
+      '<rect x="14" y="322" width="150" height="24" rx="12" fill="#0b1c40" opacity=".7"/>' +
+      '<text x="30" y="339" font-family="sans-serif" font-size="13" fill="#dbe7fb">' + esc(label || '샘플 사진') + '</text>' +
+      '</svg>';
+    return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  }
+
+  /* ---------- 초기 데이터 ---------- */
+  function dstr(offsetDays){
+    var d = new Date(TODAY.getFullYear(), TODAY.getMonth(), TODAY.getDate() + offsetDays);
+    return ymd(d);
+  }
+  function seed(){
+    var m = view.m + 1;
+    var entries = [
+      {id:'s1', date:dstr(-4), branch:'수성점', worker:'김도현', title:'냉온수기 필터 교체', memo:'정수기 3대 필터 및 내부 살균 세척. 하부 배수 호스 연결 상태 확인.', material:'필터 2EA', people:2, hours:3, labor:120000, expense:38000, photos:[samplePhoto('#2c5c99','수성점 · 필터 교체')]},
+      {id:'s2', date:dstr(-3), branch:'달서점', worker:'박서윤', title:'매장 조명 LED 교체', memo:'매장 홀 다운라이트 12개 LED 8W로 교체. 일부 안정기 불량 동시 교체.', material:'LED 다운라이트 12EA', people:2, hours:5, labor:200000, expense:96000, photos:[samplePhoto('#3a6ea5','달서점 · 조명 교체'), samplePhoto('#4b6f8f','달서점 · 작업 후')]},
+      {id:'s3', date:dstr(-3), branch:'북구점', worker:'이재훈', title:'정수기 배관 누수 보수', memo:'급수 연결부 패킹 교체 및 볼밸브 2개 교체. 누수 테스트 완료.', material:'밸브 15A 2EA', people:1, hours:2, labor:80000, expense:24000, photos:[samplePhoto('#41648c','북구점 · 배관 보수')]},
+      {id:'s4', date:dstr(-2), branch:'동구점', worker:'최민아', title:'에어컨 실외기 점검', memo:'실외기 팬 모터 및 콘덴서 청소, 냉매 압력 정상 확인. 필터 세척.', material:'소모품', people:2, hours:4, labor:160000, expense:0, photos:[samplePhoto('#356b8a','동구점 · 실외기 점검')]},
+      {id:'s5', date:dstr(-1), branch:'수성점', worker:'김도현', title:'화장실 타일 보수', memo:'남자 화장실 벽면 타일 4장 탈락 보수. 줄눈 마감 및 방수 처리.', material:'타일본드 1포', people:3, hours:6, labor:270000, expense:52000, photos:[samplePhoto('#48708f','수성점 · 타일 보수'), samplePhoto('#3f6580','수성점 · 보수 완료')]},
+      {id:'s6', date:todayStr, branch:'달서점', worker:'정하늘', title:'냉장고 온도 센서 교체', memo:'냉장 쇼케이스 온도 센서 오작동. 센서 교체 후 3시간 온도 추이 확인.', material:'센서 1EA', people:1, hours:1.5, labor:60000, expense:18000, photos:[samplePhoto('#3d6a99','달서점 · 센서 교체')]},
+      {id:'s7', date:todayStr, branch:'북구점', worker:'박서윤', title:'출입문 도어클로저 조정', memo:'자동으로 닫히지 않는 후문 도어클로저 2개 교체 및 속도 조정.', material:'도어클로저 2EA', people:2, hours:2, labor:80000, expense:44000, photos:[]},
+      {id:'s8', date:dstr(-8), branch:'수성점', worker:'이재훈', title:'배전반 배선 점검', memo:'분전반 차단기 용량 확인, 느슨한 단자 조임. 누전 차단기 테스트.', material:'절연테이프', people:2, hours:3, labor:120000, expense:12000, photos:[samplePhoto('#2f5a86','수성점 · 배전반 점검')]},
+      {id:'s9', date:dstr(-11), branch:'동구점', worker:'김도현', title:'창고 선반 보강', memo:'중량물 보관 선반 2단 보강 브래킷 설치. 수평 재조정.', material:'브래킷 4EA', people:2, hours:4, labor:160000, expense:36000, photos:[]}
+    ];
+    var requests = [
+      {id:'r1', branch:'수성점', requester:'이수민', content:'냉장 쇼케이스 하부에 물이 고입니다. 배수 상태 확인 부탁드립니다.', due:dstr(2), status:'접수', created:dstr(-1)},
+      {id:'r2', branch:'달서점', requester:'김하나', content:'계산대 위 LED 두 개가 깜빡입니다. 교체 가능할까요?', due:dstr(1), status:'진행중', created:dstr(-2)},
+      {id:'r3', branch:'북구점', requester:'오세훈', content:'화장실 환풍기에서 소음이 납니다. 점검 요청드립니다.', due:dstr(-3), status:'완료', created:dstr(-5)},
+      {id:'r4', branch:'동구점', requester:'최유진', content:'입구 자동문 센서 반응이 느립니다. 손님이 많이 불편해합니다.', due:dstr(3), status:'접수', created:todayStr}
+    ];
+    return {entries: entries, requests: requests, nextNo: 10};
+  }
+
+  var S;
+  function load(){
+    try {
+      var raw = localStorage.getItem(KEY);
+      S = raw ? JSON.parse(raw) : seed();
+    } catch(e){ S = seed(); }
+    if (!S || !Array.isArray(S.entries)) S = seed();
+  }
+  function save(){
+    try { localStorage.setItem(KEY, JSON.stringify(S)); return true; }
+    catch(e){
+      // 저장 공간이 모자라면 오래된 사진부터 정리하고 다시 시도한다 (데모 한정 동작)
+      var order = S.entries.slice().sort(function(a,b){ return String(a.date).localeCompare(String(b.date)); });
+      for (var i=0; i<order.length; i++){
+        if (order[i].photos && order[i].photos.length){
+          order[i].photos = [];
+          try { localStorage.setItem(KEY, JSON.stringify(S)); toast('저장 공간이 부족해 오래된 사진을 정리했습니다.'); return true; } catch(e2){}
+        }
+      }
+      toast('저장 공간이 부족합니다. [데모 데이터 초기화] 후 다시 시도해 주세요.');
+      return false;
+    }
+  }
+  load();
+
+  /* ---------- 공통 ---------- */
+  var toastEl = document.getElementById('toast');
+  var toastTimer = null;
+  function toast(msg){
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ toastEl.classList.remove('show'); }, 2600);
+  }
+  function fillSelect(sel, items, allLabel, value){
+    var html = allLabel ? '<option value="">' + allLabel + '</option>' : '';
+    items.forEach(function(it){ html += '<option value="' + esc(it) + '">' + esc(it) + '</option>'; });
+    sel.innerHTML = html;
+    if (value) sel.value = value;
+  }
+  function holidayName(ds){
+    var y = ds.slice(0,4), md = ds.slice(5);
+    return (HOLIDAYS[y] && HOLIDAYS[y][md]) || '';
+  }
+  function entriesOf(ds, branch){
+    return S.entries.filter(function(e){ return e.date === ds && (!branch || e.branch === branch); })
+      .sort(function(a,b){ return String(a.id).localeCompare(String(b.id)); });
+  }
+
+  /* ---------- 달력 ---------- */
+  var calGrid = document.getElementById('calGrid');
+  var calTitle = document.getElementById('calTitle');
+  var branchFilter = document.getElementById('branchFilter');
+  fillSelect(branchFilter, BRANCHES, '전체 지점');
+
+  var legend = document.getElementById('legend');
+  legend.innerHTML = BRANCHES.map(function(b){
+    return '<span><i style="background:' + BRANCH_COLOR[b] + '"></i>' + b + '</span>';
+  }).join('');
+
+  function renderCalendar(){
+    var y = view.y, m = view.m;
+    var first = new Date(y, m, 1);
+    var startDow = first.getDay();
+    var daysInMonth = new Date(y, m+1, 0).getDate();
+    var prevDays = new Date(y, m, 0).getDate();
+    var branch = branchFilter.value;
+    var monthCount = S.entries.filter(function(e){
+      return e.date.slice(0,7) === y + '-' + pad(m+1) && (!branch || e.branch === branch);
+    }).length;
+
+    calTitle.innerHTML = y + '년 ' + (m+1) + '월 <small>작업 ' + monthCount + '건</small>';
+
+    var cells = [];
+    var totalCells = Math.ceil((startDow + daysInMonth) / 7) * 7;
+    for (var i=0; i<totalCells; i++){
+      var dayNum, dateStr, out = false, ds;
+      if (i < startDow){
+        dayNum = prevDays - startDow + 1 + i;
+        ds = ymd(new Date(y, m-1, dayNum));
+        out = true;
+      } else if (i >= startDow + daysInMonth){
+        dayNum = i - startDow - daysInMonth + 1;
+        ds = ymd(new Date(y, m+1, dayNum));
+        out = true;
+      } else {
+        dayNum = i - startDow + 1;
+        ds = ymd(new Date(y, m, dayNum));
+      }
+      var dow = i % 7;
+      var hol = holidayName(ds);
+      var list = out ? [] : entriesOf(ds, branch);
+      var cls = ['cal-cell'];
+      if (out) cls.push('out');
+      if (dow === 0) cls.push('sun');
+      if (dow === 6) cls.push('sat');
+      if (hol) cls.push('holiday');
+      if (ds === todayStr) cls.push('today');
+      if (ds === view.sel) cls.push('sel');
+
+      var dots = '';
+      if (list.length){
+        var shown = list.slice(0, 4);
+        dots = '<div class="dots">' + shown.map(function(e){
+          return '<span class="dot" style="background:' + (BRANCH_COLOR[e.branch] || '#667085') + '"></span>';
+        }).join('') + (list.length > 4 ? '<span class="cal-more">+' + (list.length - 4) + '</span>' : '') + '</div>';
+      }
+      cells.push('<button type="button" class="' + cls.join(' ') + '" data-date="' + ds + '"' + (out ? ' data-out="1"' : '') + '>' +
+        '<span class="cal-num">' + dayNum + '</span>' +
+        (hol && !out ? '<span class="hol-name">' + hol + '</span>' : '') +
+        dots + '</button>');
+    }
+    calGrid.innerHTML = cells.join('');
+  }
+
+  calGrid.addEventListener('click', function(e){
+    var btn = e.target.closest('.cal-cell');
+    if (!btn) return;
+    var ds = btn.getAttribute('data-date');
+    if (btn.hasAttribute('data-out')){
+      var d = new Date(ds + 'T00:00:00');
+      view.y = d.getFullYear(); view.m = d.getMonth();
+    }
+    view.sel = ds;
+    renderCalendar();
+    renderDay();
+  });
+
+  document.getElementById('prevM').addEventListener('click', function(){
+    view.m--; if (view.m < 0){ view.m = 11; view.y--; }
+    renderCalendar();
+  });
+  document.getElementById('nextM').addEventListener('click', function(){
+    view.m++; if (view.m > 11){ view.m = 0; view.y++; }
+    renderCalendar();
+  });
+  document.getElementById('todayBtn').addEventListener('click', function(){
+    view.y = TODAY.getFullYear(); view.m = TODAY.getMonth(); view.sel = todayStr;
+    renderCalendar(); renderDay();
+  });
+  branchFilter.addEventListener('change', function(){ renderCalendar(); renderDay(); });
+
+  /* ---------- 날짜 상세 ---------- */
+  var dayList = document.getElementById('dayList');
+  function renderDay(){
+    var ds = view.sel;
+    var d = new Date(ds + 'T00:00:00');
+    var dows = ['일','월','화','수','목','금','토'];
+    var hol = holidayName(ds);
+    document.getElementById('dayTitle').textContent =
+      (d.getMonth()+1) + '월 ' + d.getDate() + '일 (' + dows[d.getDay()] + ')' + (hol ? ' · ' + hol : '');
+    var list = entriesOf(ds, branchFilter.value);
+    document.getElementById('dayCount').textContent = '작업 ' + list.length + '건';
+
+    if (!list.length){
+      dayList.innerHTML = '<div class="empty"><b>이 날짜에 등록된 작업이 없습니다</b>[작업 등록]을 눌러 사진과 일지를 추가해 보세요.</div>';
+      return;
+    }
+    dayList.innerHTML = list.map(function(e){
+      var photos = e.photos || [];
+      var thumbs = photos.slice(0,3).map(function(src, i){
+        return '<img class="thumb" src="' + src + '" alt="작업 사진 ' + (i+1) + '">';
+      }).join('');
+      if (photos.length > 3) thumbs += '<div class="thumb more">+' + (photos.length-3) + '</div>';
+      return '<div class="entry">' +
+        '<div class="entry-top">' +
+          '<span class="chip" style="background:' + hexSoft(e.branch) + ';color:' + BRANCH_COLOR[e.branch] + '">' + esc(e.branch) + '</span>' +
+          '<h4>' + esc(e.title) + '</h4>' +
+          '<span class="who">' + esc(e.worker) + '</span>' +
+        '</div>' +
+        (e.memo ? '<div class="meta" style="margin-top:6px;display:block">' + esc(e.memo) + '</div>' : '') +
+        (thumbs ? '<div class="thumbs">' + thumbs + '</div>' : '') +
+        '<div class="meta">' +
+          '<span>자재 <b>' + esc(e.material || '-') + '</b></span>' +
+          '<span>인원 <b>' + (e.people || 0) + '명</b></span>' +
+          '<span>시간 <b>' + (e.hours || 0) + '시간</b></span>' +
+          '<span>노무비 <b>' + won(e.labor) + '원</b></span>' +
+          (Number(e.expense) ? '<span>지출 <b>' + won(e.expense) + '원</b></span>' : '') +
+        '</div>' +
+        '<div class="entry-actions">' +
+          '<button class="mini blue" type="button" data-print="' + e.id + '">일지 보기 · 인쇄</button>' +
+          '<button class="mini" type="button" data-edit="' + e.id + '">수정</button>' +
+          '<button class="mini red" type="button" data-del="' + e.id + '">삭제</button>' +
+        '</div>' +
+      '</div>';
+    }).join('');
+  }
+  function hexSoft(branch){
+    return {'수성점':'#eef4ff','달서점':'#e8f7f1','북구점':'#fff6ea','동구점':'#f4efff'}[branch] || '#f2f4f7';
+  }
+
+  /* ---------- 전체 내역 ---------- */
+  var listBranch = document.getElementById('listBranch');
+  fillSelect(listBranch, BRANCHES, '전체 지점');
+  var listSearch = document.getElementById('listSearch');
+  var allList = document.getElementById('allList');
+
+  function renderAllList(){
+    var b = listBranch.value;
+    var q = listSearch.value.trim().toLowerCase();
+    var rows = S.entries.filter(function(e){
+      if (b && e.branch !== b) return false;
+      if (!q) return true;
+      return (e.title + ' ' + e.worker + ' ' + (e.memo||'') + ' ' + (e.material||'') + ' ' + e.branch).toLowerCase().indexOf(q) >= 0;
+    }).sort(function(a,b2){ return String(b2.date).localeCompare(String(a.date)); });
+
+    if (!rows.length){
+      allList.innerHTML = '<div class="empty"><b>조건에 맞는 내역이 없습니다</b>지점이나 검색어를 바꿔 보세요.</div>';
+      return;
+    }
+    allList.innerHTML = rows.map(function(e){
+      var d = new Date(e.date + 'T00:00:00');
+      var dows = ['일','월','화','수','목','금','토'];
+      return '<button class="list-item" type="button" data-print="' + e.id + '">' +
+        '<div class="li-date"><b>' + d.getDate() + '</b><span>' + (d.getMonth()+1) + '월 ' + dows[d.getDay()] + '</span></div>' +
+        '<div class="li-main">' +
+          '<h4>' + esc(e.title) + '</h4>' +
+          '<div class="li-sub"><span>' + esc(e.branch) + '</span><span>' + esc(e.worker) + '</span><span>사진 ' + (e.photos ? e.photos.length : 0) + '장</span><span>노무비 ' + won(e.labor) + '원</span></div>' +
+        '</div>' +
+        '<span class="li-amt">' + (Number(e.expense) ? '지출 ' + won(e.expense) + '원' : '') + '</span>' +
+      '</button>';
+    }).join('');
+  }
+  listBranch.addEventListener('change', renderAllList);
+  listSearch.addEventListener('input', renderAllList);
+
+  /* ---------- 매장 요청 ---------- */
+  var reqList = document.getElementById('reqList');
+  var reqStatus = document.getElementById('reqStatus');
+  var STATUS_NEXT = {'접수':'진행중','진행중':'완료'};
+
+  function renderRequests(){
+    var st = reqStatus.value;
+    var rows = S.requests.filter(function(r){ return !st || r.status === st; })
+      .sort(function(a,b){ return String(b.created).localeCompare(String(a.created)); });
+    if (!rows.length){
+      reqList.innerHTML = '<div class="empty"><b>해당 상태의 요청이 없습니다</b>[요청 등록]으로 매장 요청을 추가해 보세요.</div>';
+      return;
+    }
+    reqList.innerHTML = rows.map(function(r){
+      var cls = r.status === '접수' ? 'wait' : (r.status === '진행중' ? 'ing' : 'done');
+      return '<div class="req">' +
+        '<div class="req-top">' +
+          '<span class="badge ' + cls + '">' + esc(r.status) + '</span>' +
+          '<span class="chip" style="background:' + hexSoft(r.branch) + ';color:' + BRANCH_COLOR[r.branch] + '">' + esc(r.branch) + '</span>' +
+          '<span style="font-size:11.5px;color:#667085">' + esc(r.requester) + ' 요청</span>' +
+        '</div>' +
+        '<p>' + esc(r.content) + '</p>' +
+        '<div class="req-meta"><span>접수 ' + esc(r.created) + '</span>' + (r.due ? '<span>희망 ' + esc(r.due) + '</span>' : '') + '</div>' +
+        '<div class="req-actions">' +
+          (STATUS_NEXT[r.status] ? '<button class="mini blue" type="button" data-reqnext="' + r.id + '">' + STATUS_NEXT[r.status] + '으로 변경</button>' : '') +
+          '<button class="mini red" type="button" data-reqdel="' + r.id + '">삭제</button>' +
+        '</div>' +
+      '</div>';
+    }).join('');
+  }
+  reqStatus.addEventListener('change', renderRequests);
+
+  /* ---------- 모달 열고 닫기 ---------- */
+  var modals = {entry: document.getElementById('entryModal'), req: document.getElementById('reqModal'), print: document.getElementById('printModal')};
+  function openModal(name){ modals[name].classList.add('open'); document.body.style.overflow = 'hidden'; }
+  function closeModal(name){ modals[name].classList.remove('open'); document.body.style.overflow = ''; }
+  document.querySelectorAll('[data-close]').forEach(function(el){
+    el.addEventListener('click', function(){ closeModal(el.getAttribute('data-close')); });
+  });
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'Escape'){ Object.keys(modals).forEach(closeModal); }
+  });
+
+  /* ---------- 등록/수정 ---------- */
+  var entryForm = document.getElementById('entryForm');
+  var pendingPhotos = [];
+  var editingId = null;
+
+  fillSelect(document.getElementById('eBranch'), BRANCHES);
+  fillSelect(document.getElementById('eWorker'), WORKERS);
+  fillSelect(document.getElementById('rBranch'), BRANCHES);
+
+  document.getElementById('ePhoto').addEventListener('change', function(ev){
+    addPhotos(Array.prototype.slice.call(ev.target.files || []));
+    ev.target.value = '';
+  });
+  var drop = document.getElementById('photoDrop');
+  drop.addEventListener('click', function(){ document.getElementById('ePhoto').click(); });
+  ['dragenter','dragover'].forEach(function(t){
+    drop.addEventListener(t, function(e){ e.preventDefault(); drop.style.borderColor = '#3b82f6'; drop.style.background = '#eef4ff'; });
+  });
+  ['dragleave','drop'].forEach(function(t){
+    drop.addEventListener(t, function(e){ e.preventDefault(); drop.style.borderColor = ''; drop.style.background = ''; });
+  });
+  drop.addEventListener('drop', function(e){
+    if (e.dataTransfer && e.dataTransfer.files) addPhotos(Array.prototype.slice.call(e.dataTransfer.files));
+  });
+
+  function addPhotos(files){
+    files = files.filter(function(f){ return /^image\//.test(f.type); });
+    if (!files.length){ toast('이미지 파일만 추가할 수 있습니다.'); return; }
+    var room = 8 - pendingPhotos.length;
+    if (room <= 0){ toast('사진은 한 번에 8장까지 추가됩니다.'); return; }
+    files.slice(0, room).forEach(function(file){
+      var reader = new FileReader();
+      reader.onload = function(){
+        var img = new Image();
+        img.onload = function(){
+          var max = 1000;
+          var w = img.width, h = img.height;
+          if (w > max || h > max){
+            var r = Math.min(max / w, max / h);
+            w = Math.round(w * r); h = Math.round(h * r);
+          }
+          var cv = document.createElement('canvas');
+          cv.width = w; cv.height = h;
+          cv.getContext('2d').drawImage(img, 0, 0, w, h);
+          pendingPhotos.push(cv.toDataURL('image/jpeg', 0.68));
+          renderPreview();
+        };
+        img.onerror = function(){ toast('사진을 읽지 못했습니다.'); };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+  function renderPreview(){
+    var box = document.getElementById('photoPreview');
+    box.innerHTML = pendingPhotos.map(function(src, i){
+      return '<div class="pv"><img src="' + src + '" alt="첨부 사진 ' + (i+1) + '"><button type="button" data-pvdel="' + i + '" aria-label="사진 삭제">✕</button></div>';
+    }).join('');
+  }
+  document.getElementById('photoPreview').addEventListener('click', function(e){
+    var b = e.target.closest('[data-pvdel]');
+    if (!b) return;
+    pendingPhotos.splice(Number(b.getAttribute('data-pvdel')), 1);
+    renderPreview();
+  });
+
+  function openEntry(entry){
+    editingId = entry ? entry.id : null;
+    document.getElementById('entryModalTitle').textContent = entry ? '작업 수정' : '작업 등록';
+    document.getElementById('eDate').value = entry ? entry.date : view.sel;
+    document.getElementById('eBranch').value = entry ? entry.branch : (branchFilter.value || BRANCHES[0]);
+    document.getElementById('eWorker').value = entry ? entry.worker : WORKERS[0];
+    document.getElementById('eTitle').value = entry ? entry.title : '';
+    document.getElementById('eMemo').value = entry ? (entry.memo || '') : '';
+    document.getElementById('eMaterial').value = entry ? (entry.material || '') : '';
+    document.getElementById('ePeople').value = entry ? (entry.people || 2) : 2;
+    document.getElementById('eHours').value = entry ? (entry.hours || 3) : 3;
+    document.getElementById('eLabor').value = entry ? (entry.labor || 0) : 120000;
+    document.getElementById('eExpense').value = entry ? (entry.expense || 0) : 0;
+    pendingPhotos = entry && entry.photos ? entry.photos.slice() : [];
+    renderPreview();
+    openModal('entry');
+    setTimeout(function(){ document.getElementById('eTitle').focus(); }, 120);
+  }
+
+  document.getElementById('addEntryBtn').addEventListener('click', function(){ openEntry(null); });
+  document.getElementById('listAddBtn').addEventListener('click', function(){ openEntry(null); });
+
+  entryForm.addEventListener('submit', function(e){
+    e.preventDefault();
+    var title = document.getElementById('eTitle').value.trim();
+    if (!title){ toast('작업명을 적어 주세요.'); document.getElementById('eTitle').focus(); return; }
+    var data = {
+      date: document.getElementById('eDate').value || view.sel,
+      branch: document.getElementById('eBranch').value,
+      worker: document.getElementById('eWorker').value,
+      title: title,
+      memo: document.getElementById('eMemo').value.trim(),
+      material: document.getElementById('eMaterial').value.trim(),
+      people: Number(document.getElementById('ePeople').value) || 0,
+      hours: Number(document.getElementById('eHours').value) || 0,
+      labor: Number(document.getElementById('eLabor').value) || 0,
+      expense: Number(document.getElementById('eExpense').value) || 0,
+      photos: pendingPhotos.slice(0, 8)
+    };
+    if (editingId){
+      var idx = S.entries.findIndex(function(x){ return x.id === editingId; });
+      if (idx >= 0) S.entries[idx] = Object.assign({}, S.entries[idx], data);
+    } else {
+      data.id = uid();
+      S.entries.push(data);
+    }
+    save();
+    view.sel = data.date;
+    var d = new Date(data.date + 'T00:00:00');
+    view.y = d.getFullYear(); view.m = d.getMonth();
+    closeModal('entry');
+    renderCalendar(); renderDay(); renderAllList();
+    toast(editingId ? '작업을 수정했습니다.' : '작업을 등록했습니다.');
+    editingId = null;
+  });
+
+  /* ---------- 상세 / 인쇄 ---------- */
+  var printBody = document.getElementById('printBody');
+  function openPrint(id){
+    var e = S.entries.find(function(x){ return x.id === id; });
+    if (!e) return;
+    var d = new Date(e.date + 'T00:00:00');
+    var dows = ['일','월','화','수','목','금','토'];
+    var dateText = d.getFullYear() + '년 ' + (d.getMonth()+1) + '월 ' + d.getDate() + '일 (' + dows[d.getDay()] + ')';
+    var photos = e.photos || [];
+    var photoHtml = photos.length
+      ? '<div class="sheet-photos">' + photos.slice(0,9).map(function(src, i){
+          return '<figure><img src="' + src + '" alt="작업 사진 ' + (i+1) + '"><figcaption>' + (i+1) + '</figcaption></figure>';
+        }).join('') + '</div>'
+      : '<div style="padding:10px;text-align:center;color:#777;font-size:10.5px">첨부된 사진이 없습니다.</div>';
+
+    printBody.innerHTML =
+      '<div class="sheet-doc">' +
+        '<div class="doc-head">' +
+          '<h2>공사완료 업무일지</h2>' +
+          '<div class="doc-meta"><span>한국설비유지보수(주)</span><span>작성일 ' + dateText + '</span></div>' +
+        '</div>' +
+        '<table class="sheet-table">' +
+          '<tr><th>작업일자</th><td>' + dateText + '</td><th>지점</th><td>' + esc(e.branch) + '</td></tr>' +
+          '<tr><th>작업명</th><td colspan="3">' + esc(e.title) + '</td></tr>' +
+          '<tr><th>작성자</th><td>' + esc(e.worker) + '</td><th>작업인원</th><td>' + (e.people||0) + '명 / ' + (e.hours||0) + '시간</td></tr>' +
+          '<tr><th>작업내용</th><td colspan="3" style="min-height:60px">' + esc(e.memo || '-').replace(/\n/g,'<br>') + '</td></tr>' +
+          '<tr><th>소요자재</th><td>' + esc(e.material || '-') + '</td><th>노무비</th><td>' + won(e.labor) + '원</td></tr>' +
+          '<tr><th>지출내역</th><td>' + (Number(e.expense) ? won(e.expense) + '원' : '-') + '</td><th>사진</th><td>' + photos.length + '장</td></tr>' +
+          '<tr><th>작업사진</th><td colspan="3">' + photoHtml + '</td></tr>' +
+        '</table>' +
+        '<div class="sign-row"><div><span>작성자</span>' + esc(e.worker) + '</div><div><span>현장 담당</span></div><div><span>확인</span></div></div>' +
+        '<div class="doc-foot">본 문서는 피씨메이커 업무일지 데모에서 가상 데이터로 생성되었습니다.</div>' +
+      '</div>';
+    openModal('print');
+  }
+
+  document.getElementById('doPrint').addEventListener('click', function(){
+    document.body.classList.add('printing');
+    setTimeout(function(){ window.print(); }, 60);
+  });
+  window.addEventListener('afterprint', function(){ document.body.classList.remove('printing'); });
+
+  /* ---------- 이벤트 위임 ---------- */
+  document.addEventListener('click', function(e){
+    var t = e.target.closest('[data-print],[data-edit],[data-del],[data-reqnext],[data-reqdel]');
+    if (!t) return;
+    if (t.hasAttribute('data-print')) openPrint(t.getAttribute('data-print'));
+    else if (t.hasAttribute('data-edit')){
+      var id = t.getAttribute('data-edit');
+      openEntry(S.entries.find(function(x){ return x.id === id; }));
+    }
+    else if (t.hasAttribute('data-del')){
+      var did = t.getAttribute('data-del');
+      var en = S.entries.find(function(x){ return x.id === did; });
+      if (en && confirm('"' + en.title + '" 작업을 삭제합니까?')){
+        S.entries = S.entries.filter(function(x){ return x.id !== did; });
+        save(); renderCalendar(); renderDay(); renderAllList(); toast('삭제했습니다.');
+      }
+    }
+    else if (t.hasAttribute('data-reqnext')){
+      var rid = t.getAttribute('data-reqnext');
+      var r = S.requests.find(function(x){ return x.id === rid; });
+      if (r){ r.status = STATUS_NEXT[r.status] || r.status; save(); renderRequests(); toast('상태를 "' + r.status + '"(으)로 변경했습니다.'); }
+    }
+    else if (t.hasAttribute('data-reqdel')){
+      var qid = t.getAttribute('data-reqdel');
+      if (confirm('이 매장 요청을 삭제합니까?')){
+        S.requests = S.requests.filter(function(x){ return x.id !== qid; });
+        save(); renderRequests(); toast('삭제했습니다.');
+      }
+    }
+  });
+
+  /* ---------- 매장 요청 등록 ---------- */
+  document.getElementById('openReqBtn').addEventListener('click', function(){
+    document.getElementById('rRequester').value = '';
+    document.getElementById('rContent').value = '';
+    document.getElementById('rDue').value = '';
+    document.getElementById('rBranch').value = BRANCHES[0];
+    openModal('req');
+  });
+  document.getElementById('reqForm').addEventListener('submit', function(e){
+    e.preventDefault();
+    var requester = document.getElementById('rRequester').value.trim();
+    var content = document.getElementById('rContent').value.trim();
+    if (!requester || !content){ toast('요청자와 요청 내용을 적어 주세요.'); return; }
+    S.requests.push({
+      id: uid(),
+      branch: document.getElementById('rBranch').value,
+      requester: requester,
+      content: content,
+      due: document.getElementById('rDue').value,
+      status: '접수',
+      created: todayStr
+    });
+    save(); closeModal('req'); renderRequests(); toast('매장 요청을 등록했습니다.');
+  });
+
+  /* ---------- 탭 ---------- */
+  var tabs = document.querySelectorAll('.tab');
+  var views = {cal: document.getElementById('viewCal'), list: document.getElementById('viewList'), req: document.getElementById('viewReq')};
+  tabs.forEach(function(tab){
+    tab.addEventListener('click', function(){
+      tabs.forEach(function(t){ t.classList.remove('on'); });
+      tab.classList.add('on');
+      Object.keys(views).forEach(function(k){ views[k].hidden = (k !== tab.getAttribute('data-tab')); });
+      window.scrollTo({top:0, behavior:'smooth'});
+      if (tab.getAttribute('data-tab') === 'list') renderAllList();
+      if (tab.getAttribute('data-tab') === 'req') renderRequests();
+    });
+  });
+
+  /* ---------- 초기화 ---------- */
+  document.getElementById('resetBtn').addEventListener('click', function(){
+    if (!confirm('데모에서 입력한 내용을 모두 지우고 처음 상태로 되돌립니다. 계속할까요?')) return;
+    try { localStorage.removeItem(KEY); } catch(e){}
+    location.reload();
+  });
+
+  /* ---------- 시작 ---------- */
+  renderCalendar();
+  renderDay();
+  renderAllList();
+  renderRequests();
+})();
+</script>
+</body>
+</html>

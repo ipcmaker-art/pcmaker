@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>영수증 장부 — 피씨메이커 데모</title>
+<meta name="description" content="피씨메이커 영수증 장부 체험판. 가상 데이터로 동작하는 영업용 데모입니다.">
+<meta name="theme-color" content="#173a5e">
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+<style>
+  :root{
+    --navy:#173a5e; --navy2:#1f4a74; --slate:#1c2431; --muted:#6b7484; --line:#e3e8ef;
+    --bg:#f4f6f9; --card:#fff; --emerald:#0f9d76; --emerald-soft:#e6f6f0; --danger:#c0392b;
+  }
+  *{box-sizing:border-box}
+  [hidden]{display:none!important}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","맑은 고딕","Noto Sans KR",system-ui,sans-serif;
+    background:var(--bg); color:var(--slate); font-size:15px; line-height:1.5; -webkit-font-smoothing:antialiased; word-break:keep-all;
+  }
+  input,select,button,textarea{font-family:inherit; font-size:inherit}
+  button{cursor:pointer; border:0; background:none; color:inherit}
+  h1,h2,h3,h4,p{margin:0}
+
+  /* 데모 바 */
+  .demo-bar{
+    background:#081634; color:#cfdcf2; font-size:12.5px; padding:9px 14px;
+    display:flex; align-items:center; gap:10px; flex-wrap:wrap; justify-content:space-between;
+    border-bottom:1px solid rgba(255,255,255,.1);
+  }
+  .db-left{display:flex; align-items:center; gap:10px; min-width:0}
+  .db-brand{font-weight:800; color:#fff; letter-spacing:.04em; font-size:12px}
+  .db-sep{width:1px; height:12px; background:rgba(255,255,255,.25)}
+  .db-label{color:#93b4e6; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .db-tag{background:rgba(59,130,246,.22); border:1px solid rgba(96,165,250,.4); color:#bfdbfe; font-size:11px; font-weight:700; padding:2px 8px; border-radius:999px}
+  .db-right{display:flex; gap:8px}
+  .db-btn{
+    display:inline-flex; align-items:center; gap:6px; color:#dbe6f8; font-size:12.5px; font-weight:600;
+    padding:6px 11px; border-radius:8px; border:1px solid rgba(255,255,255,.2); background:rgba(255,255,255,.04); white-space:nowrap;
+  }
+  .db-btn:hover{background:rgba(255,255,255,.12); color:#fff}
+  .db-btn.primary{border-color:transparent; background:linear-gradient(135deg,#3b82f6,#1d4ed8); color:#fff}
+
+  .wrap{max-width:1240px; margin:0 auto; padding:0 14px 60px}
+
+  /* 헤더 */
+  header.top{
+    background:linear-gradient(135deg,#173a5e 0%,#1f4a74 55%,#245b8c 100%);
+    color:#fff; border-radius:0 0 20px 20px; box-shadow:0 8px 26px rgba(23,58,94,.25);
+  }
+  .top-inner{max-width:1240px; margin:0 auto; padding:20px 20px 22px; display:flex; align-items:center; gap:16px; flex-wrap:wrap}
+  .top-titles h1{font-size:20px; font-weight:800; letter-spacing:-.4px; display:flex; align-items:center; gap:9px}
+  .top-titles h1 span{font-size:19px}
+  .top-titles p{margin-top:4px; font-size:12.5px; color:#bcd3ea}
+  .top-right{margin-left:auto; text-align:right}
+  .top-right .k{font-size:11.5px; color:#bcd3ea; letter-spacing:.02em}
+  .top-right .v{font-size:24px; font-weight:800; letter-spacing:-.5px; margin-top:1px}
+  .top-right .v small{font-size:13px; font-weight:600; color:#cfe1f3; margin-left:2px}
+
+  /* 요약 카드 */
+  .stats{display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-top:16px}
+  .stat{background:#fff; border:1px solid var(--line); border-radius:14px; padding:15px 16px; box-shadow:0 1px 2px rgba(16,24,40,.04)}
+  .stat .k{font-size:11.5px; color:var(--muted); font-weight:700; display:flex; align-items:center; gap:5px}
+  .stat .v{margin-top:6px; font-size:21px; font-weight:800; letter-spacing:-.6px}
+  .stat .v small{font-size:12px; font-weight:700; color:var(--muted); margin-left:2px}
+  .stat.hl{background:linear-gradient(160deg,#0f3b36,#0f5b4b); border-color:transparent; color:#fff}
+  .stat.hl .k{color:#9fe3cf}
+  .stat.hl .v{color:#fff}
+  .stat.hl .v small{color:#9fe3cf}
+
+  /* 지점별 */
+  .branches{display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-top:12px}
+  .branch{background:#fff; border:1px solid var(--line); border-radius:14px; padding:14px 15px; box-shadow:0 1px 2px rgba(16,24,40,.04)}
+  .branch .bh{display:flex; align-items:center; gap:7px}
+  .branch .dot{width:8px; height:8px; border-radius:50%}
+  .branch .bn{font-size:13px; font-weight:800}
+  .branch .ba{margin-left:auto; font-size:13px; font-weight:800; letter-spacing:-.3px}
+  .bar{height:5px; border-radius:99px; background:#eef2f7; margin-top:9px; overflow:hidden}
+  .bar i{display:block; height:100%; border-radius:99px}
+  .branch .bc{margin-top:6px; font-size:11px; color:var(--muted)}
+
+  /* 툴바 */
+  .toolbar{display:flex; gap:10px; align-items:flex-end; flex-wrap:wrap; margin-top:16px; background:#fff; border:1px solid var(--line); border-radius:14px; padding:12px 14px}
+  .tf{display:flex; flex-direction:column; gap:4px}
+  .tf label{font-size:11px; font-weight:700; color:var(--muted)}
+  .tf input, .tf select{
+    height:36px; padding:0 9px; border:1px solid #d5dbe6; border-radius:8px; background:#fff; font-size:13px; color:#1c2431;
+  }
+  .tf input:focus, .tf select:focus, .search input:focus{outline:none; border-color:#0f9d76; box-shadow:0 0 0 3px rgba(15,157,118,.12)}
+  .tf.grow{flex:1; min-width:180px}
+  .search{position:relative; flex:1; min-width:160px}
+  .search input{width:100%; height:36px; padding:0 10px 0 32px; border:1px solid #d5dbe6; border-radius:8px; font-size:13px}
+  .search svg{position:absolute; left:9px; top:10px; width:16px; height:16px; color:#98a2b3}
+  .tb-actions{display:flex; gap:7px; margin-left:auto}
+  .btn{height:36px; padding:0 13px; border-radius:8px; font-size:12.5px; font-weight:700; display:inline-flex; align-items:center; gap:6px; white-space:nowrap}
+  .btn svg{width:15px; height:15px}
+  .btn-main{background:linear-gradient(135deg,#149074,#0d8266); color:#fff; box-shadow:0 4px 12px rgba(15,157,118,.28)}
+  .btn-main:hover{filter:brightness(1.06)}
+  .btn-line{border:1px solid #d5dbe6; background:#fff; color:#344054}
+  .btn-line:hover{background:#f7f9fc}
+
+  /* 표 */
+  .table-card{background:#fff; border:1px solid var(--line); border-radius:14px; margin-top:12px; overflow:hidden; box-shadow:0 1px 2px rgba(16,24,40,.04)}
+  .table-head{display:flex; align-items:center; gap:10px; padding:13px 16px; border-bottom:1px solid #eef2f7}
+  .table-head h2{font-size:14.5px; font-weight:800}
+  .table-head .cnt{font-size:11.5px; color:var(--muted); font-weight:600}
+  .table-head .sum{margin-left:auto; font-size:13px; color:#344054}
+  .table-head .sum b{font-size:16px; font-weight:800; color:#0d8266; letter-spacing:-.3px}
+  table{width:100%; border-collapse:collapse}
+  thead th{
+    background:#f8fafc; font-size:11.5px; font-weight:700; color:#667085; text-align:left; padding:9px 12px; border-bottom:1px solid #e9eef5;
+    white-space:nowrap;
+  }
+  thead th.r, td.r{text-align:right}
+  tbody td{padding:11px 12px; border-bottom:1px solid #f0f3f8; font-size:13px; vertical-align:middle}
+  tbody tr:hover{background:#fafcff}
+  tbody tr:last-child td{border-bottom:0}
+  .bchip{display:inline-flex; align-items:center; gap:5px; font-size:11.5px; font-weight:700; padding:3px 8px; border-radius:999px; white-space:nowrap}
+  .bchip i{width:6px; height:6px; border-radius:50%}
+  .vendor{font-weight:700; color:#1c2431}
+  .item{color:#475467}
+  .amt{font-weight:800; letter-spacing:-.3px; white-space:nowrap}
+  .pay{font-size:11.5px; color:#667085; background:#f2f4f7; padding:2.5px 8px; border-radius:6px; white-space:nowrap}
+  .memo{color:#98a2b3; font-size:12px; max-width:180px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  .del{width:28px; height:28px; border-radius:7px; color:#98a2b3; display:grid; place-items:center}
+  .del:hover{background:#fdeceb; color:var(--danger)}
+  .del svg{width:15px; height:15px}
+  .total-row td{background:#f8fafc; font-weight:800; border-top:1px solid #e3e8ef}
+  .empty{padding:44px 16px; text-align:center; color:#98a2b3; font-size:13px; line-height:1.7}
+  .empty b{display:block; font-size:14.5px; color:#475467; margin-bottom:4px}
+
+  /* 모달 */
+  .modal{position:fixed; inset:0; z-index:80; display:none; align-items:flex-end; justify-content:center}
+  .modal.open{display:flex}
+  .modal-bg{position:absolute; inset:0; background:rgba(16,24,40,.55); backdrop-filter:blur(2px)}
+  .sheet{position:relative; background:#fff; width:min(560px,100%); max-height:92vh; overflow:auto; border-radius:18px 18px 0 0; animation:up .2s ease}
+  @keyframes up{from{transform:translateY(24px); opacity:.4}to{transform:none; opacity:1}}
+  .modal-bar{position:sticky; top:0; z-index:2; display:flex; align-items:center; padding:14px 16px; background:#fff; border-bottom:1px solid #eef2f7}
+  .modal-bar h3{font-size:15.5px; font-weight:800}
+  .modal-bar .x{margin-left:auto; width:34px; height:34px; border-radius:9px; display:grid; place-items:center; color:#475467; background:#f2f4f7}
+  .modal-body{padding:15px 16px 20px}
+  .form-grid{display:grid; gap:11px}
+  .fg2{display:grid; grid-template-columns:1fr 1fr; gap:11px}
+  .field label{display:block; font-size:11.5px; font-weight:700; color:#475467; margin-bottom:5px}
+  .field input, .field select, .field textarea{
+    width:100%; padding:10px 11px; border:1px solid #d5dbe6; border-radius:9px; font-size:13.5px; color:#1c2431; background:#fff;
+  }
+  .field textarea{resize:vertical; min-height:60px}
+  .field input:focus, .field select:focus, .field textarea:focus{outline:none; border-color:#0f9d76; box-shadow:0 0 0 3px rgba(15,157,118,.13)}
+  .modal-actions{display:flex; gap:8px; margin-top:8px}
+  .modal-actions .btn{flex:1; height:44px; justify-content:center; font-size:14px}
+
+  .toast{
+    position:fixed; left:50%; bottom:22px; transform:translate(-50%,20px); background:#101828; color:#fff;
+    font-size:13px; padding:11px 16px; border-radius:10px; box-shadow:0 10px 30px rgba(0,0,0,.3); z-index:120;
+    opacity:0; pointer-events:none; transition:.25s; max-width:calc(100% - 32px); text-align:center;
+  }
+  .toast.show{opacity:1; transform:translate(-50%,0)}
+
+  @media (min-width:700px){ .modal{align-items:center; padding:24px} .sheet{border-radius:18px} }
+
+  @media (max-width:900px){
+    .stats{grid-template-columns:1fr 1fr}
+    .branches{grid-template-columns:1fr 1fr}
+  }
+  @media (max-width:700px){
+    .db-label{display:none}
+    .top-inner{padding:16px 14px 18px}
+    .top-right{text-align:left; margin-left:0}
+    .top-titles h1{font-size:18px}
+    .stats{gap:8px}
+    .stat{padding:12px 13px}
+    .stat .v{font-size:18px}
+    .branches{gap:8px}
+    .branch{padding:11px 12px}
+    .toolbar{padding:11px 12px}
+    .tf{flex:1 1 40%}
+    .tf input{width:100%}
+    .tb-actions{margin-left:0; width:100%}
+    .tb-actions .btn{flex:1; justify-content:center}
+    table, thead, tbody, tr, td{display:block}
+    thead{display:none}
+    tbody tr{border-bottom:1px solid #eef2f7; padding:11px 14px; position:relative}
+    tbody td{border:0; padding:2px 0; display:flex; gap:8px; align-items:flex-start}
+    tbody td::before{content:attr(data-label); flex:0 0 62px; font-size:11px; font-weight:700; color:#98a2b3; padding-top:2px}
+    tbody td.r{text-align:left}
+    tbody td[data-label="관리"]{position:absolute; top:9px; right:10px; padding:0}
+    tbody td[data-label="관리"]::before{display:none}
+    .total-row{display:flex; justify-content:space-between; padding:12px 14px}
+    .total-row td{display:none}
+    .total-row td.td-total{display:block; flex:1; font-size:13px; color:#344054}
+    .total-row td.td-total::before{display:none}
+    .memo{max-width:none}
+  }
+  @media (max-width:420px){ .tf{flex:1 1 100%} }
+</style>
+</head>
+<body>
+
+<div class="demo-bar">
+  <div class="db-left">
+    <span class="db-brand">PCMAKER</span>
+    <span class="db-sep"></span>
+    <span class="db-label">영수증 장부 체험판</span>
+    <span class="db-tag">가상 데이터</span>
+  </div>
+  <div class="db-right">
+    <a class="db-btn" href="index.html">← 피씨메이커 소개로</a>
+    <button class="db-btn primary" id="resetBtn" type="button">데모 데이터 초기화</button>
+  </div>
+</div>
+
+<header class="top">
+  <div class="top-inner">
+    <div class="top-titles">
+      <h1><span>🧾</span> 영수증 장부</h1>
+      <p>한국설비유지보수(주) · 지출 내역 관리</p>
+    </div>
+    <div class="top-right">
+      <div class="k">조회 기간 지출 합계</div>
+      <div class="v" id="topTotal">0<small>원</small></div>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <div class="stats">
+    <div class="stat hl">
+      <div class="k">총 지출</div>
+      <div class="v"><span id="sTotal">0</span><small>원</small></div>
+    </div>
+    <div class="stat">
+      <div class="k">영수증 건수</div>
+      <div class="v"><span id="sCount">0</span><small>건</small></div>
+    </div>
+    <div class="stat">
+      <div class="k">건당 평균</div>
+      <div class="v"><span id="sAvg">0</span><small>원</small></div>
+    </div>
+    <div class="stat">
+      <div class="k">사용 지점</div>
+      <div class="v"><span id="sBranch">0</span><small>곳</small></div>
+    </div>
+  </div>
+
+  <div class="branches" id="branchCards"></div>
+
+  <div class="toolbar">
+    <div class="tf"><label for="fFrom">시작일</label><input id="fFrom" type="date"></div>
+    <div class="tf"><label for="fTo">종료일</label><input id="fTo" type="date"></div>
+    <div class="tf"><label for="fBranch">지점</label><select id="fBranch"><option value="">전체 지점</option></select></div>
+    <div class="tf grow"><label for="fSearch">검색</label><div class="search">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.2-3.2"/></svg>
+      <input id="fSearch" type="search" placeholder="상호·품목·비고">
+    </div></div>
+    <div class="tb-actions">
+      <button class="btn btn-main" id="addBtn" type="button">＋ 영수증 등록</button>
+      <button class="btn btn-line" id="csvBtn" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 20h16"/></svg>CSV
+      </button>
+      <button class="btn btn-line" id="xlsBtn" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 20h16"/></svg>엑셀
+      </button>
+    </div>
+  </div>
+
+  <div class="table-card">
+    <div class="table-head">
+      <h2>지출 내역</h2>
+      <span class="cnt" id="rowCount">0건</span>
+      <span class="sum">합계 <b id="rowSum">0원</b></span>
+    </div>
+    <table id="tbl">
+      <thead>
+        <tr>
+          <th>사용일자</th><th>지점</th><th>상호</th><th>품목</th><th>결제수단</th><th class="r">금액</th><th>비고</th><th>관리</th>
+        </tr>
+      </thead>
+      <tbody id="tbody"></tbody>
+    </table>
+  </div>
+</div>
+
+<div class="modal" id="addModal" role="dialog" aria-modal="true" aria-labelledby="addTitle">
+  <div class="modal-bg" data-close="add"></div>
+  <div class="sheet">
+    <div class="modal-bar">
+      <h3 id="addTitle">영수증 등록</h3>
+      <button class="x" data-close="add" type="button" aria-label="닫기">✕</button>
+    </div>
+    <div class="modal-body">
+      <form id="addForm" class="form-grid">
+        <div class="fg2">
+          <div class="field"><label for="aDate">사용일자 *</label><input id="aDate" type="date" required></div>
+          <div class="field"><label for="aBranch">지점 *</label><select id="aBranch"></select></div>
+        </div>
+        <div class="fg2">
+          <div class="field"><label for="aVendor">상호 *</label><input id="aVendor" type="text" placeholder="예) 대성종합상사" maxlength="30" required></div>
+          <div class="field"><label for="aItem">품목 *</label><input id="aItem" type="text" placeholder="예) 배관 엘보 15A" maxlength="40" required></div>
+        </div>
+        <div class="fg2">
+          <div class="field"><label for="aAmount">금액 (원) *</label><input id="aAmount" type="number" min="0" step="10" placeholder="0" required></div>
+          <div class="field"><label for="aPay">결제수단</label>
+            <select id="aPay">
+              <option>법인카드</option><option>개인카드</option><option>현금</option><option>계좌이체</option>
+            </select>
+          </div>
+        </div>
+        <div class="field"><label for="aMemo">비고</label><input id="aMemo" type="text" placeholder="예) 수성점 화장실 보수용" maxlength="60"></div>
+        <div class="modal-actions">
+          <button class="btn btn-line" type="button" data-close="add">취소</button>
+          <button class="btn btn-main" type="submit">저장</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  "use strict";
+
+  var KEY = 'pcmaker_demo_receipt_v1';
+  var BRANCHES = ['수성점','달서점','북구점','동구점'];
+  var BRANCH_COLOR = {'수성점':'#2563eb','달서점':'#0f9d76','북구점':'#b45309','동구점':'#7c3aed'};
+
+  function pad(n){ return (n<10?'0':'')+n; }
+  function ymd(d){ return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); }
+  function won(n){ return Number(n||0).toLocaleString('ko-KR'); }
+  function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+  function uid(){ return 'r'+Date.now().toString(36)+Math.random().toString(36).slice(2,6); }
+
+  var TODAY = new Date();
+  var todayStr = ymd(TODAY);
+
+  function dstr(offset){
+    var d = new Date(TODAY.getFullYear(), TODAY.getMonth(), TODAY.getDate()+offset);
+    return ymd(d);
+  }
+
+  function seed(){
+    var rows = [
+      {id:'r01', date:dstr(-14), branch:'수성점', vendor:'대성종합상사', item:'배관 엘보 15A 외 4종', amount:84000, pay:'법인카드', memo:'수성점 배관 보수'},
+      {id:'r02', date:dstr(-13), branch:'달서점', vendor:'한빛전기', item:'LED 다운라이트 8W 12EA', amount:156000, pay:'법인카드', memo:'매장 조명 교체'},
+      {id:'r03', date:dstr(-13), branch:'북구점', vendor:'세명공구', item:'몽키스패너·니퍼 세트', amount:68000, pay:'개인카드', memo:'공구 보충'},
+      {id:'r04', date:dstr(-12), branch:'동구점', vendor:'동아배관자재', item:'볼밸브 15A 2EA', amount:24000, pay:'현금', memo:''},
+      {id:'r05', date:dstr(-12), branch:'수성점', vendor:'광명철물', item:'타일본드 1포·줄눈재', amount:52000, pay:'법인카드', memo:'화장실 타일 보수'},
+      {id:'r06', date:dstr(-11), branch:'달서점', vendor:'대원안전', item:'안전화 2켤레', amount:118000, pay:'법인카드', memo:'현장 작업자 지급'},
+      {id:'r07', date:dstr(-10), branch:'북구점', vendor:'성진펌프', item:'압력게이지 1EA', amount:39000, pay:'계좌이체', memo:'정수기 배관 점검'},
+      {id:'r08', date:dstr(-9), branch:'동구점', vendor:'한국소방자재', item:'소화기 충전 3EA', amount:45000, pay:'법인카드', memo:'정기 점검'},
+      {id:'r09', date:dstr(-8), branch:'수성점', vendor:'대성종합상사', item:'절연테이프·케이블타이', amount:12000, pay:'현금', memo:'배전반 점검'},
+      {id:'r10', date:dstr(-7), branch:'달서점', vendor:'세명공구', item:'드릴 비트 5종', amount:32000, pay:'개인카드', memo:''},
+      {id:'r11', date:dstr(-6), branch:'북구점', vendor:'광명철물', item:'도어클로저 2EA', amount:44000, pay:'법인카드', memo:'후문 도어 보수'},
+      {id:'r12', date:dstr(-6), branch:'동구점', vendor:'한빛전기', item:'실외기 콘덴서 세척약', amount:27000, pay:'현금', memo:'에어컨 점검'},
+      {id:'r13', date:dstr(-5), branch:'수성점', vendor:'동아배관자재', item:'필터 2EA', amount:38000, pay:'법인카드', memo:'냉온수기 필터'},
+      {id:'r14', date:dstr(-4), branch:'달서점', vendor:'성진펌프', item:'순환펌프 1EA', amount:320000, pay:'계좌이체', memo:'급수 펌프 교체'},
+      {id:'r15', date:dstr(-3), branch:'북구점', vendor:'대원안전', item:'안전장갑 10켤레', amount:35000, pay:'법인카드', memo:''},
+      {id:'r16', date:dstr(-2), branch:'동구점', vendor:'한국소방자재', item:'비상유도등 2EA', amount:88000, pay:'법인카드', memo:'비상구 점검'},
+      {id:'r17', date:dstr(-1), branch:'수성점', vendor:'광명철물', item:'실리콘·방수시트', amount:31000, pay:'현금', memo:'화장실 방수'},
+      {id:'r18', date:todayStr, branch:'달서점', vendor:'한빛전기', item:'온도센서 1EA', amount:18000, pay:'법인카드', memo:'냉장 쇼케이스'},
+      {id:'r19', date:todayStr, branch:'북구점', vendor:'세명공구', item:'도어클로저 설치 자재', amount:26000, pay:'개인카드', memo:'출입문 보수'},
+      {id:'r20', date:dstr(-20), branch:'동구점', vendor:'대성종합상사', item:'브래킷 4EA', amount:36000, pay:'법인카드', memo:'창고 선반 보강'},
+      {id:'r21', date:dstr(-21), branch:'수성점', vendor:'광명철물', item:'볼트·너트 세트', amount:14500, pay:'현금', memo:''},
+      {id:'r22', date:dstr(-19), branch:'달서점', vendor:'한빛전기', item:'배선용 차단기 2EA', amount:76000, pay:'법인카드', memo:'분전반 정비'}
+    ];
+    return {rows: rows};
+  }
+
+  var S;
+  try { var raw = localStorage.getItem(KEY); S = raw ? JSON.parse(raw) : seed(); }
+  catch(e){ S = seed(); }
+  if (!S || !Array.isArray(S.rows)) S = seed();
+
+  function save(){
+    try { localStorage.setItem(KEY, JSON.stringify(S)); }
+    catch(e){ toast('저장 공간이 부족합니다. [데모 데이터 초기화] 후 다시 시도해 주세요.'); }
+  }
+
+  var toastEl = document.getElementById('toast'), tTimer;
+  function toast(msg){ toastEl.textContent = msg; toastEl.classList.add('show'); clearTimeout(tTimer); tTimer = setTimeout(function(){ toastEl.classList.remove('show'); }, 2500); }
+
+  /* ---------- 필터 ---------- */
+  var fFrom = document.getElementById('fFrom'), fTo = document.getElementById('fTo');
+  var fBranch = document.getElementById('fBranch'), fSearch = document.getElementById('fSearch');
+  var monthStart = ymd(new Date(TODAY.getFullYear(), TODAY.getMonth(), 1));
+  var monthEnd = ymd(new Date(TODAY.getFullYear(), TODAY.getMonth()+1, 0));
+  fFrom.value = monthStart; fTo.value = monthEnd;
+  fBranch.innerHTML = '<option value="">전체 지점</option>' + BRANCHES.map(function(b){ return '<option>' + b + '</option>'; }).join('');
+
+  function currentRows(){
+    var from = fFrom.value, to = fTo.value, b = fBranch.value, q = fSearch.value.trim().toLowerCase();
+    return S.rows.filter(function(r){
+      if (from && r.date < from) return false;
+      if (to && r.date > to) return false;
+      if (b && r.branch !== b) return false;
+      if (q && (r.vendor+' '+r.item+' '+(r.memo||'')+' '+r.branch).toLowerCase().indexOf(q) < 0) return false;
+      return true;
+    }).sort(function(x,y){ return y.date.localeCompare(x.date) || y.id.localeCompare(x.id); });
+  }
+
+  /* ---------- 렌더 ---------- */
+  function render(){
+    var rows = currentRows();
+    var total = rows.reduce(function(s,r){ return s + Number(r.amount||0); }, 0);
+    var branchesUsed = {};
+    rows.forEach(function(r){ branchesUsed[r.branch] = true; });
+    var branchCount = Object.keys(branchesUsed).length;
+
+    document.getElementById('sTotal').textContent = won(total);
+    document.getElementById('sCount').textContent = rows.length;
+    document.getElementById('sAvg').textContent = rows.length ? won(Math.round(total / rows.length)) : '0';
+    document.getElementById('sBranch').textContent = branchCount;
+    document.getElementById('topTotal').innerHTML = won(total) + '<small>원</small>';
+    document.getElementById('rowCount').textContent = rows.length + '건';
+    document.getElementById('rowSum').textContent = won(total) + '원';
+
+    /* 지점 카드 */
+    var perBranch = BRANCHES.map(function(b){
+      var list = rows.filter(function(r){ return r.branch === b; });
+      return {branch:b, sum: list.reduce(function(s,r){ return s + Number(r.amount||0); }, 0), count: list.length};
+    });
+    var max = Math.max.apply(null, perBranch.map(function(x){ return x.sum; }).concat([1]));
+    document.getElementById('branchCards').innerHTML = perBranch.map(function(x){
+      var pct = Math.round(x.sum / max * 100);
+      var color = BRANCH_COLOR[x.branch];
+      return '<div class="branch">' +
+        '<div class="bh"><span class="dot" style="background:' + color + '"></span><span class="bn">' + x.branch + '</span><span class="ba">' + won(x.sum) + '원</span></div>' +
+        '<div class="bar"><i style="width:' + pct + '%;background:' + color + '"></i></div>' +
+        '<div class="bc">' + x.count + '건 · ' + (x.count ? won(Math.round(x.sum / x.count)) : 0) + '원/건</div>' +
+      '</div>';
+    }).join('');
+
+    /* 표 */
+    var tb = document.getElementById('tbody');
+    if (!rows.length){
+      tb.innerHTML = '<tr><td colspan="8"><div class="empty"><b>조건에 맞는 영수증이 없습니다</b>기간·지점을 바꾸거나 [영수증 등록]으로 추가해 보세요.</div></td></tr>';
+      return;
+    }
+    tb.innerHTML = rows.map(function(r){
+      var color = BRANCH_COLOR[r.branch] || '#667085';
+      return '<tr>' +
+        '<td data-label="사용일자">' + esc(r.date) + '</td>' +
+        '<td data-label="지점"><span class="bchip" style="background:' + color + '1a;color:' + color + '"><i style="background:' + color + '"></i>' + esc(r.branch) + '</span></td>' +
+        '<td data-label="상호"><span class="vendor">' + esc(r.vendor) + '</span></td>' +
+        '<td data-label="품목"><span class="item">' + esc(r.item) + '</span></td>' +
+        '<td data-label="결제수단"><span class="pay">' + esc(r.pay) + '</span></td>' +
+        '<td data-label="금액" class="r"><span class="amt">' + won(r.amount) + '원</span></td>' +
+        '<td data-label="비고"><span class="memo">' + esc(r.memo || '-') + '</span></td>' +
+        '<td data-label="관리"><button class="del" type="button" data-del="' + r.id + '" aria-label="삭제"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13M10 11v6M14 11v6"/></svg></button></td>' +
+      '</tr>';
+    }).join('') +
+    '<tr class="total-row"><td colspan="5" class="td-total">합계</td><td class="r" style="font-size:15px">' + won(total) + '원</td><td></td><td></td></tr>';
+  }
+
+  [fFrom, fTo, fBranch].forEach(function(el){ el.addEventListener('change', render); });
+  fSearch.addEventListener('input', render);
+
+  document.getElementById('tbody').addEventListener('click', function(e){
+    var b = e.target.closest('[data-del]');
+    if (!b) return;
+    var id = b.getAttribute('data-del');
+    var row = S.rows.find(function(r){ return r.id === id; });
+    if (row && confirm('"' + row.vendor + ' ' + won(row.amount) + '원" 내역을 삭제합니까?')){
+      S.rows = S.rows.filter(function(r){ return r.id !== id; });
+      save(); render(); toast('삭제했습니다.');
+    }
+  });
+
+  /* ---------- 등록 ---------- */
+  var addModal = document.getElementById('addModal');
+  function openAdd(){
+    document.getElementById('aDate').value = todayStr;
+    document.getElementById('aBranch').innerHTML = BRANCHES.map(function(b){ return '<option>' + b + '</option>'; }).join('');
+    document.getElementById('aBranch').value = fBranch.value || BRANCHES[0];
+    document.getElementById('aVendor').value = '';
+    document.getElementById('aItem').value = '';
+    document.getElementById('aAmount').value = '';
+    document.getElementById('aMemo').value = '';
+    document.getElementById('aPay').value = '법인카드';
+    addModal.classList.add('open');
+    document.body.style.overflow = 'hidden';
+    setTimeout(function(){ document.getElementById('aVendor').focus(); }, 120);
+  }
+  function closeAdd(){ addModal.classList.remove('open'); document.body.style.overflow = ''; }
+  document.getElementById('addBtn').addEventListener('click', openAdd);
+  document.querySelectorAll('[data-close="add"]').forEach(function(el){ el.addEventListener('click', closeAdd); });
+  document.addEventListener('keydown', function(e){ if (e.key === 'Escape') closeAdd(); });
+
+  document.getElementById('addForm').addEventListener('submit', function(e){
+    e.preventDefault();
+    var vendor = document.getElementById('aVendor').value.trim();
+    var item = document.getElementById('aItem').value.trim();
+    var amount = Number(document.getElementById('aAmount').value);
+    if (!vendor || !item || !(amount > 0)){ toast('상호·품목·금액을 확인해 주세요.'); return; }
+    S.rows.push({
+      id: uid(),
+      date: document.getElementById('aDate').value || todayStr,
+      branch: document.getElementById('aBranch').value,
+      vendor: vendor, item: item, amount: amount,
+      pay: document.getElementById('aPay').value,
+      memo: document.getElementById('aMemo').value.trim()
+    });
+    save(); closeAdd(); render(); toast('영수증을 등록했습니다.');
+  });
+
+  /* ---------- 내려받기 ---------- */
+  function download(name, mime, content){
+    var blob = new Blob([content], {type: mime});
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url; a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 2000);
+  }
+  function fileStamp(){
+    var d = new Date();
+    return '' + d.getFullYear() + pad(d.getMonth()+1) + pad(d.getDate());
+  }
+  document.getElementById('csvBtn').addEventListener('click', function(){
+    var rows = currentRows();
+    if (!rows.length){ toast('내려받을 내역이 없습니다.'); return; }
+    var lines = [['사용일자','지점','상호','품목','결제수단','금액','비고'].join(',')];
+    rows.slice().reverse().forEach(function(r){
+      lines.push([r.date, r.branch, r.vendor, r.item, r.pay, r.amount, (r.memo||'').replace(/,/g,' ')].map(function(v){
+        return '"' + String(v).replace(/"/g,'""') + '"';
+      }).join(','));
+    });
+    lines.push(['합계','','','','', rows.reduce(function(s,r){ return s+Number(r.amount||0); },0),''].join(','));
+    download('영수증장부_' + fileStamp() + '.csv', 'text/csv;charset=utf-8', '\ufeff' + lines.join('\r\n'));
+    toast('CSV 파일을 내려받았습니다.');
+  });
+  document.getElementById('xlsBtn').addEventListener('click', function(){
+    var rows = currentRows();
+    if (!rows.length){ toast('내려받을 내역이 없습니다.'); return; }
+    var total = rows.reduce(function(s,r){ return s+Number(r.amount||0); },0);
+    var html = '<html xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="utf-8"><style>' +
+      'table{border-collapse:collapse}th,td{border:1px solid #ccc;padding:4px 6px;font-size:11pt;font-family:"맑은 고딕"}th{background:#eef2f7}' +
+      '</style></head><body><table><tr><th>사용일자</th><th>지점</th><th>상호</th><th>품목</th><th>결제수단</th><th>금액</th><th>비고</th></tr>';
+    rows.slice().reverse().forEach(function(r){
+      html += '<tr><td>' + esc(r.date) + '</td><td>' + esc(r.branch) + '</td><td>' + esc(r.vendor) + '</td><td>' + esc(r.item) + '</td><td>' + esc(r.pay) + '</td><td style="text-align:right">' + won(r.amount) + '</td><td>' + esc(r.memo||'') + '</td></tr>';
+    });
+    html += '<tr><td colspan="5" style="background:#eef2f7;font-weight:bold">합계</td><td style="text-align:right;font-weight:bold">' + won(total) + '</td><td></td></tr>';
+    html += '</table></body></html>';
+    download('영수증장부_' + fileStamp() + '.xls', 'application/vnd.ms-excel;charset=utf-8', '\ufeff' + html);
+    toast('엑셀 파일을 내려받았습니다.');
+  });
+
+  /* ---------- 초기화 ---------- */
+  document.getElementById('resetBtn').addEventListener('click', function(){
+    if (!confirm('데모에서 입력한 내용을 모두 지우고 처음 상태로 되돌립니다. 계속할까요?')) return;
+    try { localStorage.removeItem(KEY); } catch(e){}
+    location.reload();
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
