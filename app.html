@@ -2942,9 +2942,11 @@ function enterApp() {
   $('#loginErr').hidden = true;
   renderShell();
   const k = (location.hash || '').replace('#', '');
+  const def = NAV_DEF.find(n => n.k === k);
+  const okHash = def && (def.adminOnly ? isAdmin() : can(k));
   const first = NAV_DEF.find(n => n.adminOnly ? isAdmin() : can(n.k));
-  const target = NAV_DEF.some(n => n.k === k) ? k : (first ? first.k : 'dash');
-  showView(target);
+  // 로그인 직후에는 권한 없는 메뉴로 떨어지지 않도록 첫 허용 메뉴로 이동
+  showView(okHash ? k : (first ? first.k : 'dash'));
 }
 
 async function boot() {
