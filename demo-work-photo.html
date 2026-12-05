@@ -715,6 +715,11 @@
   var reqList = document.getElementById('reqList');
   var reqStatus = document.getElementById('reqStatus');
   var STATUS_NEXT = {'접수':'진행중','진행중':'완료'};
+  function ro(word){
+    var c = String(word).charCodeAt(String(word).length - 1);
+    if (c < 0xAC00 || c > 0xD7A3) return '로';
+    return ((c - 0xAC00) % 28) ? '으로' : '로';
+  }
 
   function renderRequests(){
     var st = reqStatus.value;
@@ -735,7 +740,7 @@
         '<p>' + esc(r.content) + '</p>' +
         '<div class="req-meta"><span>접수 ' + esc(r.created) + '</span>' + (r.due ? '<span>희망 ' + esc(r.due) + '</span>' : '') + '</div>' +
         '<div class="req-actions">' +
-          (STATUS_NEXT[r.status] ? '<button class="mini blue" type="button" data-reqnext="' + r.id + '">' + STATUS_NEXT[r.status] + '으로 변경</button>' : '') +
+          (STATUS_NEXT[r.status] ? '<button class="mini blue" type="button" data-reqnext="' + r.id + '">' + STATUS_NEXT[r.status] + ro(STATUS_NEXT[r.status]) + ' 변경</button>' : '') +
           '<button class="mini red" type="button" data-reqdel="' + r.id + '">삭제</button>' +
         '</div>' +
       '</div>';
@@ -937,7 +942,7 @@
     else if (t.hasAttribute('data-reqnext')){
       var rid = t.getAttribute('data-reqnext');
       var r = S.requests.find(function(x){ return x.id === rid; });
-      if (r){ r.status = STATUS_NEXT[r.status] || r.status; save(); renderRequests(); toast('상태를 "' + r.status + '"(으)로 변경했습니다.'); }
+      if (r){ r.status = STATUS_NEXT[r.status] || r.status; save(); renderRequests(); toast('상태를 ' + r.status + ro(r.status) + ' 변경했습니다.'); }
     }
     else if (t.hasAttribute('data-reqdel')){
       var qid = t.getAttribute('data-reqdel');

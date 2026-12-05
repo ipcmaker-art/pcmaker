@@ -536,18 +536,38 @@
   document.getElementById('xlsBtn').addEventListener('click', function(){
     var rows = currentRows();
     if (!rows.length){ toast('내려받을 내역이 없습니다.'); return; }
-    var total = rows.reduce(function(s,r){ return s+Number(r.amount||0); },0);
-    var html = '<html xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="utf-8"><style>' +
-      'table{border-collapse:collapse}th,td{border:1px solid #ccc;padding:4px 6px;font-size:11pt;font-family:"맑은 고딕"}th{background:#eef2f7}' +
-      '</style></head><body><table><tr><th>사용일자</th><th>지점</th><th>상호</th><th>품목</th><th>결제수단</th><th>금액</th><th>비고</th></tr>';
-    rows.slice().reverse().forEach(function(r){
-      html += '<tr><td>' + esc(r.date) + '</td><td>' + esc(r.branch) + '</td><td>' + esc(r.vendor) + '</td><td>' + esc(r.item) + '</td><td>' + esc(r.pay) + '</td><td style="text-align:right">' + won(r.amount) + '</td><td>' + esc(r.memo||'') + '</td></tr>';
+    var total = rows.reduce(function(s2,r){ return s2 + Number(r.amount||0); }, 0);
+    var btn = this;
+    btn.disabled = true;
+    ensureXLSX(function(ok){
+      btn.disabled = false;
+      if (!ok){ toast('엑셀 기능을 불러오지 못했습니다. CSV를 이용해 주세요.'); return; }
+      var aoa = [['사용일자','지점','상호','품목','결제수단','금액','비고']];
+      rows.slice().reverse().forEach(function(r){
+        aoa.push([r.date, r.branch, r.vendor, r.item, r.pay, Number(r.amount||0), r.memo || '']);
+      });
+      aoa.push(['합계', '', '', '', '', total, '']);
+      var ws = XLSX.utils.aoa_to_sheet(aoa);
+      ws['!cols'] = [{wch:12},{wch:8},{wch:18},{wch:28},{wch:10},{wch:12},{wch:22}];
+      for (var i = 2; i <= aoa.length; i++){
+        var cell = ws['F' + i];
+        if (cell && cell.t === 'n') cell.z = '#,##0';
+      }
+      var wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, '지출내역');
+      XLSX.writeFile(wb, '영수증장부_' + fileStamp() + '.xlsx');
+      toast('엑셀 파일을 내려받았습니다.');
     });
-    html += '<tr><td colspan="5" style="background:#eef2f7;font-weight:bold">합계</td><td style="text-align:right;font-weight:bold">' + won(total) + '</td><td></td></tr>';
-    html += '</table></body></html>';
-    download('영수증장부_' + fileStamp() + '.xls', 'application/vnd.ms-excel;charset=utf-8', '\ufeff' + html);
-    toast('엑셀 파일을 내려받았습니다.');
   });
+
+  function ensureXLSX(cb){
+    if (window.XLSX){ cb(true); return; }
+    var s2 = document.createElement('script');
+    s2.src = 'assets/vendor/xlsx.full.min.js';
+    s2.onload = function(){ cb(true); };
+    s2.onerror = function(){ cb(false); };
+    document.head.appendChild(s2);
+  }
 
   /* ---------- 초기화 ---------- */
   document.getElementById('resetBtn').addEventListener('click', function(){
