@@ -386,8 +386,8 @@
   /* ---------- 필터 ---------- */
   var fFrom = document.getElementById('fFrom'), fTo = document.getElementById('fTo');
   var fBranch = document.getElementById('fBranch'), fSearch = document.getElementById('fSearch');
-  var monthStart = ymd(new Date(TODAY.getFullYear(), TODAY.getMonth(), 1));
-  var monthEnd = ymd(new Date(TODAY.getFullYear(), TODAY.getMonth()+1, 0));
+  var monthStart = ymd(new Date(TODAY.getFullYear(), TODAY.getMonth(), TODAY.getDate()-29));
+  var monthEnd = ymd(new Date(TODAY.getFullYear(), TODAY.getMonth(), TODAY.getDate()));
   fFrom.value = monthStart; fTo.value = monthEnd;
   fBranch.innerHTML = '<option value="">전체 지점</option>' + BRANCHES.map(function(b){ return '<option>' + b + '</option>'; }).join('');
 

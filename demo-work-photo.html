@@ -183,6 +183,7 @@
   .field input:focus, .field select:focus, .field textarea:focus{outline:none; border-color:#3b82f6; box-shadow:0 0 0 3px rgba(59,130,246,.14)}
   .photo-drop{
     border:1.5px dashed #c7d2e4; border-radius:11px; background:#f8faff; padding:15px; text-align:center; color:#667085; font-size:12.5px;
+    display:block; cursor:pointer;
   }
   .photo-drop strong{display:block; color:#1d4ed8; font-size:13px; margin-bottom:3px}
   .photo-preview{display:flex; gap:7px; flex-wrap:wrap; margin-top:9px}
@@ -373,11 +374,11 @@
         </div>
         <div class="field">
           <label>작업 사진</label>
-          <div class="photo-drop" id="photoDrop">
+          <label class="photo-drop" id="photoDrop" for="ePhoto">
             <strong>사진을 끌어다 놓거나 눌러서 선택</strong>
             선택한 사진은 이 브라우저 안에서만 축소되어 표시됩니다. (실제 서버로 전송되지 않습니다)
             <input id="ePhoto" type="file" accept="image/*" multiple hidden>
-          </div>
+          </label>
           <div class="photo-preview" id="photoPreview"></div>
         </div>
         <div class="modal-actions">
@@ -459,17 +460,29 @@
 
   /* ---------- 샘플 사진 (가상) ---------- */
   function samplePhoto(tone, label){
-    var c = tone || '#5b718f';
+    var c = tone || '#7f97b2';
     var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="480" height="360">' +
-      '<defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e7edf6"/><stop offset="1" stop-color="#b9c6d8"/></linearGradient></defs>' +
-      '<rect width="480" height="360" fill="url(#s)"/>' +
-      '<rect y="250" width="480" height="110" fill="#9aa9bd"/>' +
-      '<g stroke="' + c + '" stroke-width="9" fill="none" opacity=".75">' +
-      '<path d="M60 60h150v80H60z"/><path d="M250 50h160v110H250z"/><path d="M90 240h120"/>' +
-      '<circle cx="330" cy="220" r="34"/><path d="M300 220h60M330 190v60"/></g>' +
-      '<g fill="#f8fbff" opacity=".95"><rect x="72" y="72" width="126" height="10" rx="5"/><rect x="72" y="92" width="88" height="8" rx="4"/><rect x="262" y="64" width="136" height="12" rx="6"/><rect x="262" y="88" width="100" height="8" rx="4"/><rect x="262" y="104" width="118" height="8" rx="4"/></g>' +
-      '<rect x="14" y="322" width="150" height="24" rx="12" fill="#0b1c40" opacity=".7"/>' +
-      '<text x="30" y="339" font-family="sans-serif" font-size="13" fill="#dbe7fb">' + esc(label || '샘플 사진') + '</text>' +
+      '<defs>' +
+        '<linearGradient id="w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8798ab"/><stop offset=".62" stop-color="#5f7186"/><stop offset="1" stop-color="#45566a"/></linearGradient>' +
+        '<linearGradient id="f" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#33404f"/><stop offset="1" stop-color="#202a36"/></linearGradient>' +
+        '<radialGradient id="v" cx=".5" cy=".45" r=".78"><stop offset=".5" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".38"/></radialGradient>' +
+      '</defs>' +
+      '<rect width="480" height="262" fill="url(#w)"/>' +
+      '<rect y="262" width="480" height="98" fill="url(#f)"/>' +
+      '<g stroke="' + c + '" stroke-width="13" fill="none" stroke-linecap="round" opacity=".95">' +
+        '<path d="M-8 74h128q16 0 16 16v74"/>' +
+        '<path d="M188 46h96v150"/>' +
+        '<path d="M188 46h-70"/>' +
+        '<path d="M356 96h132"/>' +
+        '<path d="M356 96v96"/>' +
+      '</g>' +
+      '<g fill="#c9d6e4" opacity=".9"><rect x="150" y="60" width="10" height="26" rx="3"/><rect x="228" y="120" width="10" height="26" rx="3"/></g>' +
+      '<rect x="286" y="196" width="128" height="84" rx="7" fill="#2b3746" stroke="#9db0c6" stroke-width="2"/>' +
+      '<g fill="#9db0c6"><rect x="300" y="210" width="58" height="7" rx="3.5"/><rect x="300" y="224" width="80" height="6" rx="3"/></g>' +
+      '<g><circle cx="306" cy="250" r="5" fill="#34d399"/><circle cx="324" cy="250" r="5" fill="#fbbf24"/><circle cx="342" cy="250" r="5" fill="#60a5fa"/></g>' +
+      '<rect width="480" height="360" fill="url(#v)"/>' +
+      '<rect x="14" y="318" width="164" height="26" rx="13" fill="#0b1c40" opacity=".72"/>' +
+      '<text x="30" y="336" font-family="sans-serif" font-size="13" fill="#dbe7fb">' + esc(label || '샘플 사진') + '</text>' +
       '</svg>';
     return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
   }
@@ -784,7 +797,6 @@
     ev.target.value = '';
   });
   var drop = document.getElementById('photoDrop');
-  drop.addEventListener('click', function(){ document.getElementById('ePhoto').click(); });
   ['dragenter','dragover'].forEach(function(t){
     drop.addEventListener(t, function(e){ e.preventDefault(); drop.style.borderColor = '#3b82f6'; drop.style.background = '#eef4ff'; });
   });
