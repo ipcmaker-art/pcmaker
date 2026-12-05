@@ -17,3 +17,9 @@
 ## 배포
 
 GitHub Pages(브랜치 `main`, 경로 `/`)로 배포합니다. 별도 빌드 없이 저장소 루트를 그대로 올리면 됩니다.
+
+## 폴더
+
+- `assets/hero.png` — 히어로 일러스트
+- `assets/demo/work-*.jpg` — 데모용 가상 현장 사진(생성 이미지)
+- `assets/vendor/xlsx.full.min.js` — 영수증 데모의 엑셀(.xlsx) 내보내기용 SheetJS (엑셀 버튼을 누를 때만 불러옴)
